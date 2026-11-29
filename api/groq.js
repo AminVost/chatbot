@@ -1,3 +1,4 @@
+import {AUDIO_MAX_BYTES,audioSelection} from '../lib/audio.js';
 import {isRouterId} from '../lib/openrouter-shared.js';
 import {OR_BASE,requireRouterModel,routerCatalog,openRouter,routerError,routerStream} from '../lib/openrouter.js';
 import {reserveRouter,recordRouter} from '../lib/openrouter-usage.js';
@@ -46,10 +47,11 @@ export function prepare(body,routerModel=null){
   return {path:'/audio/speech',payload:{model,input:body.input,voice:body.voice,response_format:'wav'}};
  }
  if(op==='stt'){
-  if(typeof body.file!=='string'||body.file.length>3800000||!/^[A-Za-z0-9+/=]+$/.test(body.file))invalid('Audio exceeds limit or invalid data');
-  const filename=String(body.filename||'audio.webm').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100);
-  if(!/\.(wav|mp3|mp4|m4a|webm|ogg|flac|mpeg|mpga)$/i.test(filename))invalid('Unsupported audio format');
-  const f=new FormData();f.append('file',new Blob([Buffer.from(body.file,'base64')]),filename);f.append('model',model);f.append('response_format','json');
+  if(typeof body.file!=='string'||body.file.length>Math.ceil(AUDIO_MAX_BYTES/3)*4||!body.file.length||body.file.length%4!==0||!/^[A-Za-z0-9+/]+={0,2}$/.test(body.file))invalid('Audio exceeds limit or invalid data');
+  const bytes=Buffer.from(body.file,'base64');
+  if(bytes.toString('base64')!==body.file)invalid('Invalid audio encoding');
+  const file=audioSelection({name:body.filename,size:bytes.length,type:''});if(file.error)invalid('Unsupported audio format or file size');
+  const f=new FormData();f.append('file',new Blob([bytes],{type:file.type}),file.filename);f.append('model',model);f.append('response_format','json');
   if(body.language&&/^[a-z]{2}$/.test(body.language))f.append('language',body.language);
   return {path:'/audio/transcriptions',form:f};
  }

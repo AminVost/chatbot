@@ -128,3 +128,5 @@
 @media(max-width:800px){.guide-link{margin-top:4px;min-height:36px;font-size:12px}.guide-page{padding:18px 14px 24px}.guide-hero{margin-bottom:14px}.guide-page h2{font-size:16px}.guide-step{padding:12px}.guide-tasks{grid-template-columns:minmax(0,1fr);gap:8px}.guide-task{min-height:60px;padding:10px}.guide-actions .primary{flex:1}.model-card .model-description{font-size:12px}.nava-select .nava-model-option .model-purpose{font-size:10px;white-space:nowrap}.guide-page .guide-task small{font-size:12px}}
 @media(max-width:380px){.guide-link{font-size:11px;min-height:30px;margin-top:1px}.guide-open{display:none}}
 @media(max-width:1000px) and (pointer:coarse) and (max-height:600px){.guide-link{min-height:30px;margin-top:0}}
+
+.audio-formats{line-height:1.7;overflow-wrap:anywhere;margin:2px 0 8px}.toolpage #audioFile{max-width:100%;min-width:0;font-size:16px}.toolpage #audioName{overflow-wrap:anywhere;line-height:1.6}
