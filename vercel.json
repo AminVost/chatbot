@@ -84,6 +84,15 @@
           "value": "public, max-age=0, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/classic",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -98,6 +107,14 @@
     {
       "source": "/gemini/",
       "destination": "/index.html"
+    },
+    {
+      "source": "/classic",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/classic/",
+      "destination": "/index.html"
     }
   ],
   "git": {
@@ -106,7 +123,8 @@
       "gemini-ui": false,
       "gemini-refinement": false,
       "session-keyboard-fix": false,
-      "ambient-glow": false
+      "ambient-glow": false,
+      "default-gemini": false
     }
   }
 }

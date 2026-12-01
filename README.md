@@ -56,3 +56,6 @@ A separate same-origin route inspired by Gemini Neural Expressive, with VOST bra
 The alternative route has its own PWA manifest/start URL for installation and a mobile export action in the drawer. It shares the same authenticated origin and service worker.
 
 Gemini layout refinement: leading model picker, compact one-row composer that expands for attachments and longer text, direct transcription shortcut (not Gemini Live), calmer gradient greeting with expandable examples, grouped tool navigation, profile/settings row and anchored desktop tool menu. No new backend, model or quota behavior; scoped to the alternate route.
+
+### Default design
+The Gemini-inspired layout is now canonical at `/`. `/gemini` remains a compatible alias (including existing PWA installs). `/classic` is the optional previous design; the sidebar link switches both ways in-place and keeps the current account, chat, input draft and selected model. Busy generation/authentication prevents switching. OAuth returns to the fixed classic route only when requested. Both alternate URLs are noncanonical/noindex; new PWA installs start at `/`.
