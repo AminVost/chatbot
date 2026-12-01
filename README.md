@@ -59,3 +59,6 @@ Gemini layout refinement: leading model picker, compact one-row composer that ex
 
 ### Default design
 The Gemini-inspired layout is now canonical at `/`. `/gemini` remains a compatible alias (including existing PWA installs). `/classic` is the optional previous design; the sidebar link switches both ways in-place and keeps the current account, chat, input draft and selected model. Busy generation/authentication prevents switching. OAuth returns to the fixed classic route only when requested. Both alternate URLs are noncanonical/noindex; new PWA installs start at `/`.
+
+### Startup splash
+The critical HTML/CSS splash uses the existing VOST SVG logo and a tiny independent startup script. It appears before the main bundle, honors saved theme/language and reduced motion, and fades once the app mounts (bounded font wait). Authentication/model loading continues with the existing header loader. A 12-second stalled-load message and retry prevent a permanent animated blank screen. No new dependencies or remote assets.

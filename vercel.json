@@ -93,6 +93,19 @@
           "value": "noindex, follow"
         }
       ]
+    },
+    {
+      "source": "/startup.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/javascript; charset=utf-8"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -124,7 +137,8 @@
       "gemini-refinement": false,
       "session-keyboard-fix": false,
       "ambient-glow": false,
-      "default-gemini": false
+      "default-gemini": false,
+      "startup-splash": false
     }
   }
 }
