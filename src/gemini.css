@@ -152,3 +152,109 @@
 
 :root[data-ui=gemini] .alt-mobile-export{display:none}
 @media(max-width:800px), (max-width:1000px) and (pointer:coarse) and (max-height:600px){:root[data-ui=gemini] .alt-mobile-export:not([hidden]){display:flex}}
+
+/* Neural Expressive refinement: true single-line composer, leading model control, account row. */
+:root[data-ui=gemini]{--bg:#101114;--side:#191a1d;--panel:#242529;--raised:#303136;--line:#393b41;--text:#e9eaed;--muted:#a9abb3;--accent:#a8c7fa}
+:root[data-ui=gemini][data-theme=light]{--bg:#fff;--side:#f3f5f9;--panel:#f2f4f8;--raised:#e8eaf0;--line:#dce1e8;--text:#202124;--muted:#5e626a;--accent:#315ba6}
+:root[data-ui=gemini] .top{padding-inline:16px;gap:6px;min-height:64px}
+:root[data-ui=gemini] .topgroup:first-child{flex:1;min-width:0}
+:root[data-ui=gemini] .topgroup:last-child{flex:none}
+:root[data-ui=gemini] .top .alt-chat-title{display:none}
+:root[data-ui=gemini] .top .modelbox{order:2;max-width:min(360px,100%);padding:0 3px}
+:root[data-ui=gemini] .modelbox .nava-model-select{width:clamp(150px,22vw,280px)}
+:root[data-ui=gemini] .modelbox .nava-model-select.single .ts-control{min-height:44px;padding-inline-start:5px;padding-inline-end:25px;border-radius:20px}
+:root[data-ui=gemini] .modelbox .nava-model-select .ts-control .item{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;font-weight:500}
+:root[data-ui=gemini] .modelbox .nava-model-select .ts-dropdown{width:min(330px,calc(100vw - 24px));inset-inline-start:0;inset-inline-end:auto;margin-block-start:5px}
+:root[data-ui=gemini] .top #connectTop{display:none}
+:root[data-ui=gemini] .top .iconbtn:hover{background:var(--raised)}
+:root[data-ui=gemini] .side{gap:7px;padding:12px 12px 10px}
+:root[data-ui=gemini] .brand{min-height:40px;padding-inline:8px}
+:root[data-ui=gemini] .side>.label:first-of-type{margin-top:5px}
+:root[data-ui=gemini] .nav button,:root[data-ui=gemini] .alt-nav-tools summary{min-height:40px;font-size:13px;font-weight:450}
+:root[data-ui=gemini] .alt-nav-tools summary{display:flex;align-items:center;gap:12px;padding:10px;border-radius:24px;cursor:pointer;list-style:none}
+:root[data-ui=gemini] .alt-nav-tools summary::-webkit-details-marker,:root[data-ui=gemini] .alt-examples summary::-webkit-details-marker{display:none}
+:root[data-ui=gemini] .alt-nav-tools summary::after{content:'';width:7px;height:7px;border-inline-end:1.6px solid currentColor;border-block-end:1.6px solid currentColor;transform:rotate(45deg);margin-inline-start:auto}
+:root[data-ui=gemini] .alt-nav-tools[open] summary::after{transform:rotate(225deg)}
+:root[data-ui=gemini] .alt-nav-tools summary:hover{background:var(--raised)}
+:root[data-ui=gemini] .alt-nav-tools button{width:100%;padding-inline-start:22px}
+:root[data-ui=gemini] .history-row{min-height:38px;margin-block:1px}
+:root[data-ui=gemini] .history-row .history-title{font-size:13px;font-weight:400}
+:root[data-ui=gemini] .foot{gap:3px;padding-top:7px}
+:root[data-ui=gemini] .foot .subtle{min-height:35px;font-size:12px;padding-block:6px}
+:root[data-ui=gemini] .alt-profile{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line);margin-top:4px;order:9}
+:root[data-ui=gemini] .alt-profile #connectSide{flex:1;min-width:0;padding:5px 4px;gap:10px;min-height:52px}
+:root[data-ui=gemini] .alt-profile .alt-avatar{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:#405b83;color:#fff;font-size:17px;font-weight:600}
+:root[data-ui=gemini] .alt-profile-copy{display:grid;gap:2px;min-width:0;flex:1}
+:root[data-ui=gemini] .alt-profile .account-label{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:550}
+:root[data-ui=gemini] .alt-profile-copy small{color:var(--muted);font-size:10px}
+:root[data-ui=gemini] .alt-profile .alt-settings-icon{width:44px;height:44px;min-width:44px;justify-content:center;padding:0;border-radius:50%}
+:root[data-ui=gemini] .alt-quota{padding:4px 11px;color:var(--muted);font-size:11px;order:8}
+:root[data-ui=gemini] .landing.alt-landing{background:none;min-height:100%;padding:20px 24px 28px}
+:root[data-ui=gemini] .workspace.is-empty{background:radial-gradient(ellipse at 48% 91%,#385cba38 0%,transparent 55%),radial-gradient(ellipse at 90% 92%,#6949ac25 0%,transparent 55%),var(--bg)}
+:root[data-ui=gemini][data-theme=light] .workspace.is-empty{background:radial-gradient(ellipse at 50% 100%,#b5d4ffb0 0%,transparent 57%),radial-gradient(ellipse at 85% 90%,#e0cfff68 0%,transparent 50%),#fff}
+:root[data-ui=gemini] .alt-emblem{width:48px;height:48px;margin-bottom:16px}
+:root[data-ui=gemini] .alt-hero h1{font-size:clamp(30px,3.8vw,48px);font-weight:450;line-height:1.29;margin:0 0 16px;letter-spacing:-.04em}
+:root[data-ui=gemini] .alt-hero h1 span:first-child{font-size:1em;color:var(--text);margin:0}
+:root[data-ui=gemini][dir=rtl] .alt-hero h1{letter-spacing:0;line-height:1.55}
+:root[data-ui=gemini] .alt-examples{max-width:100%;text-align:center}
+:root[data-ui=gemini] .alt-examples summary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;list-style:none;cursor:pointer;font-size:12px;color:var(--muted);padding:6px 12px;border-radius:24px}
+:root[data-ui=gemini] .alt-examples summary:after{content:'';width:6px;height:6px;margin-inline-start:8px;border-block-end:1px solid currentColor;border-inline-end:1px solid currentColor;transform:rotate(45deg)}
+:root[data-ui=gemini] .alt-examples[open] summary:after{transform:rotate(225deg)}
+:root[data-ui=gemini] .alt-examples summary:hover{background:var(--raised)}
+:root[data-ui=gemini] .alt-suggestions .idea{border:0;min-height:40px;background:var(--raised)}
+:root[data-ui=gemini] .alt-hero .guide-link{margin-top:2px;min-height:36px;font-size:12px}
+:root[data-ui=gemini] .composer-area{padding:8px 24px 20px}
+:root[data-ui=gemini] .composer{width:min(800px,100%);display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:4px;min-height:60px;border-radius:32px;padding:6px 8px;background:var(--panel);border:1px solid var(--line)}
+:root[data-ui=gemini] .composer-tools{display:contents}
+:root[data-ui=gemini] .composer-tools>.spacer{display:none}
+:root[data-ui=gemini] .composer .alt-plus-wrap{grid-column:1;grid-row:1;align-self:end}
+:root[data-ui=gemini] .composer #prompt{grid-column:2;grid-row:1;width:100%;min-width:0;min-height:40px;padding:8px 2px;line-height:24px;margin:0;align-self:center}
+:root[data-ui=gemini] .composer #send,:root[data-ui=gemini] .composer #altVoice{grid-column:3;grid-row:1;align-self:end;width:44px;height:44px}
+:root[data-ui=gemini] .composer #send[hidden],:root[data-ui=gemini] .composer #altVoice[hidden]{display:none!important}
+:root[data-ui=gemini] .composer #send{background:var(--accent);color:var(--accent-text);border-radius:50%}
+:root[data-ui=gemini] .composer #send.is-generating{background:var(--raised);color:var(--text)}
+:root[data-ui=gemini] .composer #attachment:not([hidden]){grid-column:1/-1;grid-row:1;min-width:0}
+:root[data-ui=gemini] .composer.alt-has-attachment .alt-plus-wrap,:root[data-ui=gemini] .composer.alt-has-attachment #prompt,:root[data-ui=gemini] .composer.alt-has-attachment #send,:root[data-ui=gemini] .composer.alt-has-attachment #altVoice{grid-row:2}
+:root[data-ui=gemini] .composer.alt-expanded,:root[data-ui=gemini] .composer.alt-has-attachment{border-radius:26px}
+:root[data-ui=gemini] .composer:focus-within{border-color:var(--muted);box-shadow:none}
+:root[data-ui=gemini] .hint{font-size:11px;max-width:790px;line-height:1.45;text-align:center;margin-top:8px}
+:root[data-ui=gemini] .alt-tools{width:min(360px,calc(100vw - 24px));left:var(--alt-popover-x,12px);bottom:var(--alt-popover-bottom,88px);max-height:min(var(--alt-popover-max,650px),calc(var(--app-height,100dvh) - 24px));transform:none;border-radius:22px;padding:12px;background:var(--panel)}
+:root[data-ui=gemini] .alt-tools::backdrop{background:#0002}
+:root[data-ui=gemini] .alt-upload-grid{gap:8px}
+:root[data-ui=gemini] .alt-upload-grid button{min-height:84px;border-radius:16px;font-size:12px}
+:root[data-ui=gemini] .alt-tool-row{min-height:44px;border-radius:16px}
+:root[data-ui=gemini] .conversation{width:min(800px,100%);gap:30px}
+:root[data-ui=gemini] .msg.user .body{background:var(--raised);border-radius:24px;padding:12px 18px}
+:root[data-ui=gemini] .msg.assistant .md{line-height:1.8}
+:root[data-ui=gemini] .msg.assistant .md h1,:root[data-ui=gemini] .msg.assistant .md h2,:root[data-ui=gemini] .msg.assistant .md h3{font-weight:600;letter-spacing:0;line-height:1.5}
+:root[data-ui=gemini] .msg.assistant .actions{gap:4px;padding-top:8px}
+:root[data-ui=gemini] .msg.assistant .actions .iconbtn{width:40px;height:40px}
+@media(min-width:801px) and (hover:hover){:root[data-ui=gemini] .shell>.side{transition:width .20s ease,padding .20s ease,visibility .20s}}
+@media(max-width:800px), (max-width:1000px) and (pointer:coarse) and (max-height:600px){
+ :root[data-ui=gemini] .top{height:calc(56px + env(safe-area-inset-top,0px));min-height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 7px 0;gap:0}
+ :root[data-ui=gemini] .top .topgroup:first-child{flex:1;min-width:0}
+ :root[data-ui=gemini] .top .topgroup:last-child{flex:0 0 auto;gap:0}
+ :root[data-ui=gemini] .top .top-title:not(.alt-chat-title):not(.alt-model-title){display:block;font-size:15px;max-width:calc(100vw - 145px);overflow:hidden;text-overflow:ellipsis}
+ :root[data-ui=gemini] .top .modelbox{min-width:0;max-width:calc(100vw - 145px);margin:0}
+ :root[data-ui=gemini] .modelbox .nava-model-select{width:clamp(98px,calc(100vw - 150px),225px)}
+ :root[data-ui=gemini] .modelbox .nava-model-select .ts-control .item{font-size:13px}
+ :root[data-ui=gemini] .modelbox .nava-model-select .ts-dropdown{width:min(285px,calc(100vw - 65px));max-width:calc(100vw - 65px);inset-inline-start:0;inset-inline-end:auto}
+ :root[data-ui=gemini] .top #lang{min-width:34px;width:34px}
+ :root[data-ui=gemini] .shell>.side,:root[data-ui=gemini] .shell.alt-collapsed>.side{padding:calc(8px + env(safe-area-inset-top,0px)) 16px calc(10px + env(safe-area-inset-bottom,0px))}
+ :root[data-ui=gemini] .side .history{flex:1 0 auto;min-height:70px}
+ :root[data-ui=gemini] .side .nav button,:root[data-ui=gemini] .side .alt-nav-tools summary,:root[data-ui=gemini] .side .foot .subtle{min-height:44px}
+ :root[data-ui=gemini] .landing.alt-landing{padding:14px 18px 22px;background:none}
+ :root[data-ui=gemini] .alt-emblem{width:44px;height:44px;margin-bottom:14px}
+ :root[data-ui=gemini] .alt-hero h1{font-size:clamp(25px,6.6vw,34px);line-height:1.35;margin-bottom:10px}
+ :root[data-ui=gemini] .composer-area{padding:5px 10px calc(7px + env(safe-area-inset-bottom,0px))}
+ :root[data-ui=gemini] .composer{min-height:56px;padding:5px 6px;gap:3px;grid-template-columns:44px minmax(0,1fr) 44px}
+ :root[data-ui=gemini] .composer #prompt{font-size:16px;max-height:110px}
+ :root[data-ui=gemini] .hint{font-size:9px;margin:5px 3px 0}
+ :root[data-ui=gemini] .alt-tools{inset:auto 0 0;max-height:calc(var(--app-height,100dvh) - 18px);width:100%;max-width:none;border-radius:28px 28px 0 0;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+ :root[data-ui=gemini] .alt-upload-grid button{min-height:92px}
+ :root[data-ui=gemini] .conversation{padding:18px 14px 24px;gap:24px}
+ :root[data-ui=gemini] .msg .md{font-size:15px}
+ :root[data-ui=gemini] .msg.user .body{padding:11px 15px}
+ :root[data-ui=gemini].keyboard-open .alt-examples{display:none}
+}
+@media(prefers-reduced-motion:reduce){:root[data-ui=gemini] .shell>.side{transition:none!important}}

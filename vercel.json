@@ -103,7 +103,8 @@
   "git": {
     "deploymentEnabled": {
       "openrouter-integration": false,
-      "gemini-ui": false
+      "gemini-ui": false,
+      "gemini-refinement": false
     }
   }
 }
