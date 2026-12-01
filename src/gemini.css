@@ -258,3 +258,20 @@
  :root[data-ui=gemini].keyboard-open .alt-examples{display:none}
 }
 @media(prefers-reduced-motion:reduce){:root[data-ui=gemini] .shell>.side{transition:none!important}}
+
+/* Stable connection affordance: same dimensions before/during/after session restore. */
+:root[data-ui=gemini] .top #connectTop{display:flex;order:-1;flex:0 0 36px;width:36px;min-width:36px;height:36px;min-height:36px;border:0;border-radius:50%;padding:0;justify-content:center;align-items:center}
+:root[data-ui=gemini] .top #connectTop .dot{width:9px;height:9px}
+:root[data-ui=gemini] .top #connectTop.is-connecting .dot{width:15px;height:15px}
+:root[data-ui=gemini] .top #connectTop span{display:none}
+@media(max-width:800px), (max-width:1000px) and (pointer:coarse) and (max-height:600px){
+ :root[data-ui=gemini] .top .modelbox{max-width:100%;flex:1;min-width:0}
+ :root[data-ui=gemini] .top .modelbox .nava-model-select{width:clamp(72px,calc(100vw - 187px),225px);max-width:100%;min-width:0}
+ :root[data-ui=gemini] .top .top-title:not(.alt-chat-title):not(.alt-model-title){max-width:calc(100vw - 190px)}
+ :root[data-ui=gemini].keyboard-open .workspace.is-empty .main{flex:1 1 0%;min-height:0;margin:0}
+ :root[data-ui=gemini].keyboard-open .workspace.is-empty .composer-area,:root[data-ui=gemini].keyboard-open .workspace .composer-area{flex:0 0 auto;margin:0;padding:4px 10px 6px}
+ :root[data-ui=gemini].keyboard-open .alt-landing{min-height:100%;padding:6px 12px}
+ :root[data-ui=gemini].keyboard-open .alt-emblem{display:none}
+ :root[data-ui=gemini].keyboard-open .alt-hero h1{font-size:clamp(19px,5vw,25px);margin:0}
+ :root[data-ui=gemini].keyboard-open .alt-hero .guide-link,:root[data-ui=gemini].keyboard-open .alt-examples{display:none}
+}

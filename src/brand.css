@@ -130,3 +130,17 @@
 @media(max-width:1000px) and (pointer:coarse) and (max-height:600px){.guide-link{min-height:30px;margin-top:0}}
 
 .audio-formats{line-height:1.7;overflow-wrap:anywhere;margin:2px 0 8px}.toolpage #audioFile{max-width:100%;min-width:0;font-size:16px}.toolpage #audioName{overflow-wrap:anywhere;line-height:1.6}
+
+/* Keep the app in the actual visible rectangle when mobile Safari pans for its keyboard. */
+.top #connectTop.is-connecting .dot{width:15px;height:15px;background:transparent;box-shadow:none;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:vost-connect-spin .8s linear infinite}
+.top #connectTop.is-connecting{opacity:1;cursor:progress}
+@keyframes vost-connect-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.top #connectTop.is-connecting .dot{animation:none;border-color:var(--line);border-top-color:var(--accent)}}
+@media(max-width:800px), (max-width:1000px) and (pointer:coarse) and (max-height:600px){
+ html.keyboard-open #app{position:fixed;top:var(--visual-offset-top,0px);left:0;right:0;bottom:auto;height:var(--app-height,100dvh);min-height:0;max-height:none;overflow:hidden}
+ html.keyboard-open .shell,html.keyboard-open .workspace{height:100%;min-height:0}
+ html.keyboard-open .workspace .main{flex:1 1 0%;min-height:0;margin-top:0}
+ html.keyboard-open .workspace .composer-area{flex:0 0 auto;margin:0;padding-bottom:5px}
+ html.keyboard-open .composer-area .jump{top:-44px;bottom:auto}
+ html.keyboard-open .workspace .hint{display:none}
+}
