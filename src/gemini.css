@@ -275,3 +275,52 @@
  :root[data-ui=gemini].keyboard-open .alt-hero h1{font-size:clamp(19px,5vw,25px);margin:0}
  :root[data-ui=gemini].keyboard-open .alt-hero .guide-link,:root[data-ui=gemini].keyboard-open .alt-examples{display:none}
 }
+
+/* Ambient light: rasterize soft gradients once, animate only compositor transforms.
+   No animated filter, gradient stops, background-position, canvas or JS frame loop. */
+:root[data-ui=gemini] .workspace.is-empty{
+ isolation:isolate;background:var(--bg);
+ --ambient-blue:rgba(65,99,202,.23);--ambient-violet:rgba(113,73,174,.17);--ambient-cyan:rgba(57,124,187,.09);
+}
+:root[data-ui=gemini][data-theme=light] .workspace.is-empty{
+ background:var(--bg);--ambient-blue:rgba(151,192,255,.52);--ambient-violet:rgba(197,171,250,.33);--ambient-cyan:rgba(144,218,248,.26);
+}
+:root[data-ui=gemini] .workspace.is-empty::before,
+:root[data-ui=gemini] .workspace.is-empty::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ width:112%;height:90%;left:-6%;bottom:-27%;
+ transform-origin:50% 65%;opacity:1;
+}
+:root[data-ui=gemini] .workspace.is-empty::before{
+ background:radial-gradient(ellipse at 38% 58%,var(--ambient-blue),transparent 64%),
+ radial-gradient(ellipse at 77% 73%,var(--ambient-cyan),transparent 55%);
+ animation:vost-ambient-blue 34s ease-in-out infinite alternate;
+}
+:root[data-ui=gemini] .workspace.is-empty::after{
+ background:radial-gradient(ellipse at 68% 63%,var(--ambient-violet),transparent 66%);
+ animation:vost-ambient-violet 43s ease-in-out infinite alternate;
+}
+@keyframes vost-ambient-blue{
+ 0%{transform:translate3d(-9%,3%,0) scale(1)}
+ 50%{transform:translate3d(4%,-6%,0) scale(1.09)}
+ 100%{transform:translate3d(13%,2%,0) scale(1.03)}
+}
+@keyframes vost-ambient-violet{
+ 0%{transform:translate3d(12%,0,0) scale(1.04)}
+ 50%{transform:translate3d(-5%,-7%,0) scale(1.1)}
+ 100%{transform:translate3d(-13%,3%,0) scale(1)}
+}
+@media(max-width:800px), (max-width:1000px) and (pointer:coarse) and (max-height:600px){
+ :root[data-ui=gemini] .workspace.is-empty::before,
+ :root[data-ui=gemini] .workspace.is-empty::after{width:125%;left:-12.5%;height:80%;bottom:-22%}
+ :root[data-ui=gemini] .workspace.is-empty::before{animation-duration:40s}
+ :root[data-ui=gemini] .workspace.is-empty::after{animation-duration:49s}
+}
+:root[data-ui=gemini].keyboard-open .workspace.is-empty::before,
+:root[data-ui=gemini].keyboard-open .workspace.is-empty::after,
+:root[data-ui=gemini].ambient-paused .workspace.is-empty::before,
+:root[data-ui=gemini].ambient-paused .workspace.is-empty::after{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ :root[data-ui=gemini] .workspace.is-empty::before,
+ :root[data-ui=gemini] .workspace.is-empty::after{animation:none;transform:none}
+}

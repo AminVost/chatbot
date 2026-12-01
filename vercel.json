@@ -105,7 +105,8 @@
       "openrouter-integration": false,
       "gemini-ui": false,
       "gemini-refinement": false,
-      "session-keyboard-fix": false
+      "session-keyboard-fix": false,
+      "ambient-glow": false
     }
   }
 }

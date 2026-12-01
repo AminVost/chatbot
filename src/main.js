@@ -4,7 +4,7 @@ import './style.css';
 import './brand.css';
 import './gemini.css';
 import {isAlternateUI,bindAlternateUI,alternateLanding,alternateHeader,alternateTools,alternateSidebar} from './gemini-ui.js';
-const alternateUI=isAlternateUI(location.pathname);if(alternateUI){document.documentElement.dataset.ui='gemini';document.querySelector('meta[name="robots"]')?.setAttribute('content','noindex,follow');document.querySelector('link[rel="manifest"]')?.setAttribute('href','/gemini.webmanifest')}
+const alternateUI=isAlternateUI(location.pathname);if(alternateUI){document.documentElement.dataset.ui='gemini';document.querySelector('meta[name="robots"]')?.setAttribute('content','noindex,follow');document.querySelector('link[rel="manifest"]')?.setAttribute('href','/gemini.webmanifest');const syncAmbient=()=>document.documentElement.classList.toggle('ambient-paused',document.hidden);document.addEventListener('visibilitychange',syncAmbient);syncAmbient()}
 import {AUDIO_MAX_BYTES,audioSelection} from '../lib/audio.js';
 import {modelDescription,helpCopy} from './guide.js';
 import {bindMobileViewport,MOBILE_QUERY} from './mobile-viewport.js';
