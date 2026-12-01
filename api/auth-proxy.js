@@ -21,7 +21,7 @@ export default async function handler(req,res){
  if(path==='return'){
  const result=await processAuthMiddleware({...config,request,pathname:url.pathname,skipRoutes:[url.pathname],loginUrl:'/login'});
  if(result.cookies?.length)res.setHeader('Set-Cookie',result.cookies);
- const target=new URL('/',origin);if(result.action!=='redirect_oauth'&&url.searchParams.has('neon_auth_session_verifier'))target.searchParams.set('neon_auth_session_verifier',url.searchParams.get('neon_auth_session_verifier'));
+ const target=new URL(url.searchParams.get('ui')==='gemini'?'/gemini':'/',origin);if(result.action!=='redirect_oauth'&&url.searchParams.has('neon_auth_session_verifier'))target.searchParams.set('neon_auth_session_verifier',url.searchParams.get('neon_auth_session_verifier'));
  return res.redirect(303,target.toString());
  }
  const response=await handleAuthProxyRequest({...config,request,path});

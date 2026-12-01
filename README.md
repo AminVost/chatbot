@@ -50,3 +50,6 @@ Before deployment apply migrations/003-openrouter.sql and set OPENROUTER_API_KEY
 
 ### Audio picker compatibility
 Audio selection intentionally has no HTML accept filter, so iOS Files and Android document providers can expose MP3 files even when MIME metadata is wrong. The selected file is validated by supported extension and size on the client and server, with a MIME fallback for extensionless files on the client. Maximum 3 MB raw audio (4 MB base64 plus JSON overhead within the existing 4.1 MB application request cap); longer files still need compression/splitting. Groq Whisper models and account quotas are unchanged. Audio is sent with the correct multipart MIME type.
+
+### Alternative UI — /gemini
+A separate same-origin route inspired by Gemini Neural Expressive, with VOST branding, full-width mobile drawer, pill composer, attachment/tool sheet and collapsible desktop sidebar. Existing APIs, history, account and usage are shared; no new model capabilities. Main route keeps original layout. OAuth returns to the fixed alternate route when explicitly requested, without allowing arbitrary redirects. PWA offline fallback includes the alternative route. No new dependencies.

@@ -62,17 +62,35 @@
           "value": "public, max-age=0, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/gemini",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/api/auth/:path*",
       "destination": "/api/auth-proxy?path=:path*"
+    },
+    {
+      "source": "/gemini",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gemini/",
+      "destination": "/index.html"
     }
   ],
   "git": {
     "deploymentEnabled": {
-      "openrouter-integration": false
+      "openrouter-integration": false,
+      "gemini-ui": false
     }
   }
 }
