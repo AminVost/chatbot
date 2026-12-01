@@ -53,3 +53,4 @@ Audio selection intentionally has no HTML accept filter, so iOS Files and Androi
 
 ### Alternative UI — /gemini
 A separate same-origin route inspired by Gemini Neural Expressive, with VOST branding, full-width mobile drawer, pill composer, attachment/tool sheet and collapsible desktop sidebar. Existing APIs, history, account and usage are shared; no new model capabilities. Main route keeps original layout. OAuth returns to the fixed alternate route when explicitly requested, without allowing arbitrary redirects. PWA offline fallback includes the alternative route. No new dependencies.
+The alternative route has its own PWA manifest/start URL for installation and a mobile export action in the drawer. It shares the same authenticated origin and service worker.

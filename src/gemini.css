@@ -149,3 +149,6 @@
 }
 @keyframes alt-sheet-in{from{transform:translateY(25px);opacity:.5}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){:root[data-ui=gemini] .shell>.side,:root[data-ui=gemini] .alt-tools{animation:none!important;transition:none!important}}
+
+:root[data-ui=gemini] .alt-mobile-export{display:none}
+@media(max-width:800px), (max-width:1000px) and (pointer:coarse) and (max-height:600px){:root[data-ui=gemini] .alt-mobile-export:not([hidden]){display:flex}}
