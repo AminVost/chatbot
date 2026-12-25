@@ -62,3 +62,9 @@ The Gemini-inspired layout is now canonical at `/`. `/gemini` remains a compatib
 
 ### Startup splash
 The critical HTML/CSS splash uses the existing VOST SVG logo and a tiny independent startup script. It appears before the main bundle, honors saved theme/language and reduced motion, and fades once the app mounts (bounded font wait). Authentication/model loading continues with the existing header loader. A 12-second stalled-load message and retry prevent a permanent animated blank screen. No new dependencies or remote assets.
+
+
+### NVIDIA Build trial (internal evaluation only)
+Set `NVIDIA_API_KEY` as a server-side sensitive Vercel Preview environment variable. The `nv/` namespace avoids collisions with existing providers. Only an authenticated administrator can discover and invoke allowlisted models, and only when their exact upstream ID occurs in the live account catalog. A conservative shared app limit of 20 requests/minute applies even to the administrator (not an NVIDIA quota guarantee). No paid fallback. The trial is not licensed for production/end-user serving; use only for development/evaluation.
+
+This integration covers chat/text, image-to-text and the existing safety operation. NVIDIA's separate specialized endpoints (Cosmos image/video generation, audio enhancement, video analysis, translation, classification/scoring, PII extraction, tabular/relational models, protein design) require different payloads and tool interfaces; they are not exposed as chat models. Additional model IDs must be confirmed against their official free endpoint and live account catalog before enabling. No credential is stored in this repository.

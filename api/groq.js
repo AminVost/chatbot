@@ -1,3 +1,5 @@
+import {isNvidiaId,nvidiaInfo} from '../lib/nvidia-shared.js';
+import {NV_BASE,requireNvidiaModel,nvidiaPayload,nvidiaError} from '../lib/nvidia.js';
 import {AUDIO_MAX_BYTES,audioSelection} from '../lib/audio.js';
 import {isRouterId} from '../lib/openrouter-shared.js';
 import {OR_BASE,requireRouterModel,routerCatalog,openRouter,routerError,routerStream} from '../lib/openrouter.js';
@@ -18,6 +20,7 @@ export function prepare(body,routerModel=null){
  const {op,model}=body;
  if(op==='models')return {path:'/models',method:'GET'};
  if(typeof model!=='string'||(!isRouterId(model)&&!/^[a-zA-Z0-9_.\/-]{1,150}$/.test(model)))invalid('Invalid model');
+ if(isNvidiaId(model)&&!nvidiaInfo(model))invalid('NVIDIA: free trial model not enabled');
  if(model.startsWith('zai/')&&!zaiInfo(model))invalid('Z.ai model not enabled (free models only)');
  if(model.startsWith('or/')&&(!isRouterId(model)||routerModel?.id!==model||op!=='chat'))invalid('OpenRouter: free chat model required');
  const info=routerModel||modelInfo(model);
@@ -65,17 +68,21 @@ export default async function handler(req,res){
  try{
   const b=jsonBody(req,4100000);
   const user=await identity(req);if(!user.admin&&b.op==='chat')b.maxTokens=Math.min(Number(b.maxTokens)||1024,1024);const isOr=b.op!=='models'&&typeof b.model==='string'&&b.model.startsWith('or/');const orInfo=isOr?await requireRouterModel(b.model):null;const p=prepare(b,orInfo);
-  if(b.op==='models'){if(!user.admin)await reserveRate('catalog',user.id,60,60);return res.status(200).json({data:await modelCatalog()})}
+  if(b.op==='models'){if(!user.admin)await reserveRate('catalog',user.id,60,60);return res.status(200).json({data:await modelCatalog({includeNvidia:user.admin})})}
   if(!user.admin)await reserveRate('generation',user.id,60,30);
-  if(!isOr)await requireModel(b.model);
-  const isZai=Boolean(zaiInfo(b.model));const key=isOr?process.env.OPENROUTER_API_KEY:isZai?process.env.ZAI_API_KEY:process.env.GROQ_API_KEY;if(!key)return res.status(503).json({error:'Provider unavailable'});
+  const isNv=isNvidiaId(b.model);
+  if(isNv){if(!user.admin)return res.status(403).json({error:'NVIDIA trial is restricted to internal administrator testing'});await requireNvidiaModel(b.model);await reserveRate('nvidia-trial','global',60,20);}
+  else if(!isOr)await requireModel(b.model);
+  const isZai=Boolean(zaiInfo(b.model));const key=isNv?process.env.NVIDIA_API_KEY:isOr?process.env.OPENROUTER_API_KEY:isZai?process.env.ZAI_API_KEY:process.env.GROQ_API_KEY;if(!key)return res.status(503).json({error:'Provider unavailable'});
   await reserve(user,b.op,b.model||'');
   const headers={Authorization:'Bearer '+key};
   const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
   const options={method:p.method||'POST',headers,redirect:'error',signal:AbortSignal.any([AbortSignal.timeout(55000),disconnected.signal])};
   if(p.form)options.body=p.form;else if(p.payload){headers['Content-Type']='application/json';options.body=JSON.stringify(p.payload);}
   let upstream;
-  if(isOr){
+  if(isNv){
+   upstream=await fetch(NV_BASE+p.path,{...options,headers:{...headers,Accept:b.op==='chat'?'text/event-stream':'application/json'},body:JSON.stringify(nvidiaPayload(p.payload))});
+  }else if(isOr){
    const opened=await openRouter({model:orInfo,payload:p.payload,models:await routerCatalog(key),signal:options.signal,reserveAttempt:reserveRouter,recordAttempt:(m,d,s)=>recordRouter(m,d,s).catch(()=>console.error('OpenRouter usage write failed')),fetchAttempt:(payload,signal)=>fetch(OR_BASE+'/chat/completions',{...options,signal,headers:{...headers,'HTTP-Referer':'https://ai.aminvost.ir','X-OpenRouter-Title':'VOST AI'},body:JSON.stringify(payload)})});upstream=opened.response;orDay=opened.day??null;orModel=opened.model;res.setHeader('X-Nava-Model',orModel);res.setHeader('X-Nava-Attempts',String(opened.attempts));
   }else if(isZai){
    const signal=options.signal;
@@ -86,10 +93,10 @@ export default async function handler(req,res){
    res.setHeader('X-Nava-Model',zaiModel);res.setHeader('X-Nava-Attempts',String(zaiAttempts));
   }else upstream=await fetch(BASE+p.path,options);
   for(const h of ['x-ratelimit-limit-requests','x-ratelimit-remaining-requests','x-ratelimit-limit-tokens','x-ratelimit-remaining-tokens','retry-after']){const v=upstream.headers.get(h);if(v)res.setHeader(h,v);}
-  if(!upstream.ok){let msg=(isZai?'Z.ai':'Groq')+' request failed';let code=zaiCode;if(!isZai&&!isOr)try{const e=await upstream.json();msg=e.error?.message||e.message||msg;code=e.error?.code??e.code;}catch{}if(isZai)msg=zaiError(upstream.status,code);if(isOr)msg=routerError(upstream.status);return res.status(upstream.status).json({error:safeProviderMessage(msg,[process.env.GROQ_API_KEY,process.env.ZAI_API_KEY,process.env.OPENROUTER_API_KEY])});}
+  if(!upstream.ok){let msg=(isZai?'Z.ai':'Groq')+' request failed';let code=zaiCode;if(!isZai&&!isOr&&!isNv)try{const e=await upstream.json();msg=e.error?.message||e.message||msg;code=e.error?.code??e.code;}catch{}if(isZai)msg=zaiError(upstream.status,code);if(isOr)msg=routerError(upstream.status);if(isNv)msg=nvidiaError(upstream.status);return res.status(upstream.status).json({error:safeProviderMessage(msg,[process.env.GROQ_API_KEY,process.env.ZAI_API_KEY,process.env.OPENROUTER_API_KEY,process.env.NVIDIA_API_KEY])});}
   if(b.op==='chat'){
    res.setHeader('Content-Type','text/event-stream; charset=utf-8');res.setHeader('X-Accel-Buffering','no');res.flushHeaders?.();
-   const reader=(isOr?upstream.body.pipeThrough(routerStream()):upstream.body).getReader(),observer=(isZai||isOr)?usageObserver():null;res.on('close',()=>reader.cancel().catch(()=>{}));
+   const reader=((isOr||isNv)?upstream.body.pipeThrough(routerStream()):upstream.body).getReader(),observer=(isZai||isOr)?usageObserver():null;res.on('close',()=>reader.cancel().catch(()=>{}));
    try{let sent=0;while(true){const {done,value}=await reader.read();if(done)break;sent+=value.byteLength;if(sent>8_000_000){await reader.cancel();throw Error('Response too large')}observer?.push(value);if(!res.write(Buffer.from(value)))await new Promise(resolve=>{const done=()=>{res.off('drain',done);res.off('close',done);resolve()};res.once('drain',done);res.once('close',done);});}}catch{if(!res.destroyed)res.write('data: '+JSON.stringify({error:{message:'Stream interrupted'}})+'\n\n');}if(observer)stats=observer.finish();if(orDay){await recordRouter(orModel,orDay,stats).catch(()=>console.error('OpenRouter usage write failed'));orDay=null}if(zaiDay){await recordZai(zaiModel,zaiDay,stats).catch(()=>console.error('Z.ai usage write failed'));zaiDay=null}return res.end();
   }
   if(b.op==='tts'){const audio=Buffer.from(await upstream.arrayBuffer());if(audio.length<44||audio.subarray(0,4).toString()!=='RIFF'||audio.subarray(8,12).toString()!=='WAVE')return res.status(502).json({error:'Invalid WAV received from Groq'});res.setHeader('Content-Type','audio/wav');res.setHeader('Content-Length',audio.length);return res.end(audio);}
