@@ -1,23 +1,36 @@
-// Safe deployment smoke test: no credentials, prompt outputs or upstream errors are logged.
-import {NV_BASE,filterNvidiaModels,nvidiaPayload} from '../lib/nvidia.js';
+// Test each advertised candidate with synthetic inputs; never log tokens or outputs.
+import {writeFile} from 'node:fs/promises';
+import {NV_BASE,filterNvidiaModels,nvidiaPayload,openNvidia,nvidiaSse} from '../lib/nvidia.js';
+import {routerStream} from '../lib/openrouter.js';
 const key=process.env.NVIDIA_API_KEY;
-if(!key){console.log('NVIDIA smoke: skipped (not configured)');process.exit(0)}
-const headers={Authorization:'Bearer '+key,'Content-Type':'application/json'};
-const request=async(url,options={})=>fetch(url,{...options,headers,redirect:'error',signal:AbortSignal.timeout(20000)});
+const path=new URL('../lib/nvidia-health.js',import.meta.url);
+if(!key){console.log('NVIDIA smoke: skipped (not configured)');await writeFile(path,'export default [];\n');process.exit(0)}
+const headers={Authorization:'Bearer '+key};
+const image='https://assets.ngc.nvidia.com/products/api-catalog/phi-3-5-vision/example1b.jpg';
+const probe=async(m,vision=false)=>{
+ try{
+  const text=vision?'Describe the image in one short sentence.':'Reply with one word: OK.';
+  const content=vision?[{type:'text',text},{type:'image_url',image_url:{url:image}}]:text;
+  const stream=m.kind!=='safety';
+  const p=nvidiaPayload({model:m.id,messages:[{role:'user',content}],stream,max_completion_tokens:1024,temperature:0.2});
+  const signal=AbortSignal.timeout(45000);
+  const r=await openNvidia(p,{key,signal});
+  if(!r.ok){await r.body?.cancel();return {ok:false,status:r.status}}
+  if(!stream){const data=await r.json();return {ok:Boolean(data?.choices?.[0]?.message?.content),status:r.status}}
+  const normalized=(await nvidiaSse(r)).pipeThrough(routerStream());
+  const output=await new Response(normalized).text();
+  const ok=output.includes('data: [DONE]')&&output.split('\n').some(l=>{if(!l.startsWith('data: {'))return false;try{return JSON.parse(l.slice(6)).choices?.some(c=>typeof c.delta?.content==='string'&&c.delta.content.trim())}catch{return false}});
+  return {ok,status:r.status};
+ }catch(e){return {ok:false,status:e.name==='TimeoutError'?'timeout':'error'}}
+};
 try{
- const catalog=await request(NV_BASE+'/models');console.log('NVIDIA smoke catalog HTTP '+catalog.status);
- if(!catalog.ok)throw Error('catalog rejected');
- const models=filterNvidiaModels((await catalog.json()).data);
- console.log('NVIDIA smoke matched '+models.length+' models: '+models.map(m=>m.id).join(', '));
- const candidates=models.filter(m=>m.kind==='chat'||m.kind==='vision').sort((a,b)=>Number(/bolt|lightning/i.test(b.id))-Number(/bolt|lightning/i.test(a.id))).slice(0,4);
- let passed=0;
- for(const m of candidates){
-  try{
-   const r=await request(NV_BASE+'/chat/completions',{method:'POST',body:JSON.stringify({...nvidiaPayload({model:m.id,messages:[{role:'user',content:'Reply with the single word OK.'}],stream:false,temperature:0.2}),max_tokens:256})});
-   const data=r.ok&&r.status===200?await r.json():null;const ok=Boolean(data?.choices?.some(c=>typeof c.message?.content==='string'&&c.message.content.trim()));
-   console.log('NVIDIA smoke '+m.id+' HTTP '+r.status+' content='+ok);if(ok){passed++;break}
-  }catch{console.log('NVIDIA smoke '+m.id+' request failed')}
- }
- if(!passed)throw Error('no successful chat response');
- console.log('NVIDIA smoke PASS');
-}catch(e){console.error('NVIDIA smoke FAIL: '+(['catalog rejected','no successful chat response'].includes(e.message)?e.message:'network or response error'));process.exitCode=1}
+ const r=await fetch(NV_BASE+'/models',{headers,redirect:'error',signal:AbortSignal.timeout(15000)});
+ console.log('NVIDIA catalog HTTP '+r.status);if(!r.ok)throw Error('catalog unavailable');
+ const models=filterNvidiaModels((await r.json()).data);
+ const results=[];let i=0;
+ const worker=async()=>{while(i<models.length){const m=models[i++];const t=await probe(m);let v={ok:false,status:'not-tested'};if(t.ok&&m.kind==='vision')v=await probe(m,true);const result={id:m.id,text:t.ok,vision:v.ok};results.push(result);console.log('NVIDIA check '+m.id+' text='+t.status+'/'+t.ok+' vision='+v.status+'/'+v.ok)}};
+ await Promise.all([worker(),worker(),worker()]);
+ await writeFile(path,'export default '+JSON.stringify(results)+';\n');
+ console.log('NVIDIA verified '+results.filter(m=>m.text).length+'/'+models.length+'; vision '+results.filter(m=>m.vision).length);
+ if(!results.some(m=>m.text&&models.find(x=>x.id===m.id)?.kind!=='safety'))throw Error('no responsive chat model');
+}catch(e){console.error('NVIDIA verification failed');process.exitCode=1}

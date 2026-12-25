@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "npm test && npm run build && node scripts/nvidia-smoke.js",
+  "buildCommand": "npm test && node scripts/nvidia-smoke.js && npm run build",
   "outputDirectory": "dist",
   "functions": {
     "api/groq.js": {
