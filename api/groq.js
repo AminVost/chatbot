@@ -1,3 +1,4 @@
+import {executeNvidiaTool} from '../lib/nvidia-tools.js';
 import {isNvidiaId,nvidiaInfo} from '../lib/nvidia-shared.js';
 import {NV_BASE,requireNvidiaModel,nvidiaPayload,nvidiaError} from '../lib/nvidia.js';
 import {AUDIO_MAX_BYTES,audioSelection} from '../lib/audio.js';
@@ -67,11 +68,18 @@ export default async function handler(req,res){
  let orDay=null,orModel=null,zaiDay=null,zaiModel=null,zaiAttempts=0,zaiCode,stats={success:false,prompt:0,completion:0};
  try{
   const b=jsonBody(req,4100000);
-  const user=await identity(req);if(!user.admin&&b.op==='chat')b.maxTokens=Math.min(Number(b.maxTokens)||1024,1024);const isOr=b.op!=='models'&&typeof b.model==='string'&&b.model.startsWith('or/');const orInfo=isOr?await requireRouterModel(b.model):null;const p=prepare(b,orInfo);
-  if(b.op==='models'){if(!user.admin)await reserveRate('catalog',user.id,60,60);return res.status(200).json({data:await modelCatalog({includeNvidia:user.admin})})}
+  const user=await identity(req);if(b.op==='nvidiaTool'){
+   if(!user.admin||process.env.VERCEL_ENV==='production')return res.status(403).json({error:'NVIDIA trial is restricted to internal preview testing'});
+   if(!process.env.NVIDIA_API_KEY)return res.status(503).json({error:'NVIDIA: provider unavailable'});
+   await reserveRate('nvidia-trial','global',60,20);
+   const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
+   const result=await executeNvidiaTool({id:b.tool,input:b.input,key:process.env.NVIDIA_API_KEY,signal:AbortSignal.any([AbortSignal.timeout(55000),disconnected.signal])});
+   return res.status(200).json(result);
+  }if(!user.admin&&b.op==='chat')b.maxTokens=Math.min(Number(b.maxTokens)||1024,1024);const isOr=b.op!=='models'&&typeof b.model==='string'&&b.model.startsWith('or/');const orInfo=isOr?await requireRouterModel(b.model):null;const p=prepare(b,orInfo);
+  if(b.op==='models'){if(!user.admin)await reserveRate('catalog',user.id,60,60);return res.status(200).json({data:await modelCatalog({includeNvidia:user.admin&&process.env.VERCEL_ENV!=='production'})})}
   if(!user.admin)await reserveRate('generation',user.id,60,30);
   const isNv=isNvidiaId(b.model);
-  if(isNv){if(!user.admin)return res.status(403).json({error:'NVIDIA trial is restricted to internal administrator testing'});await requireNvidiaModel(b.model);await reserveRate('nvidia-trial','global',60,20);}
+  if(isNv){if(!user.admin||process.env.VERCEL_ENV==='production')return res.status(403).json({error:'NVIDIA trial is restricted to internal preview testing'});await requireNvidiaModel(b.model);await reserveRate('nvidia-trial','global',60,20);}
   else if(!isOr)await requireModel(b.model);
   const isZai=Boolean(zaiInfo(b.model));const key=isNv?process.env.NVIDIA_API_KEY:isOr?process.env.OPENROUTER_API_KEY:isZai?process.env.ZAI_API_KEY:process.env.GROQ_API_KEY;if(!key)return res.status(503).json({error:'Provider unavailable'});
   await reserve(user,b.op,b.model||'');
