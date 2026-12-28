@@ -76,3 +76,9 @@ The optional TinyASR Persian/English model runs inside a Vercel Python function 
 
 ## Live TinyASR dictation
 The composer microphone and TinyASR audio tool provide a real-time microphone-level waveform and incremental, server-side transcription using bounded phrase requests. AudioWorklet resamples to 16 kHz mono PCM. One authenticated dictation session reserves one daily request; subsequent signed-session chunks are rate-limited independently. Confirm (or the 90-second cap) automatically sends a full recording for final text correction, replacing preview text; cancel discards the dictation and stops microphone tracks. Upload and Whisper workflows remain unchanged. Vercel functions are stateless: incremental text uses short HTTP requests, not a persistent streaming connection. No audio is sent to third-party speech APIs; previews may lag on cold starts.
+
+### iOS presentation and voice workspace
+
+- `/ios` opens the mobile-first VOST presentation. The default browser route and `/gemini` keep Gemini, and `/classic` keeps Classic. Switch designs in the sidebar without reloading the current conversation. Installed root launches remember the last sidebar selection.
+- The microphone appends TinyASR speech to a draft. The waveform opens `/voice` for recording, file transcription and editing. Add to chat puts text in the composer for review without sending. The voice editor retains text in memory until transfer, clearing, sign-out or reload.
+- Recording requires microphone permission and authentication. The server processes Persian and English, including auto-detection. Short phrase previews are provisional. A final request processes the complete recording. A live session lasts up to 90 seconds. Audio uploads are limited to 3 MB and 120 seconds.

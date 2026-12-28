@@ -1,10 +1,10 @@
 import {RATE,MAX_SECONDS,wavBytes,toBase64,joinTranscript,shouldFlush} from './live-audio.js';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 export class LiveDictation{
- constructor({language='',request,onState,onText,onLevel,onEnd}){Object.assign(this,{language,request,onState,onText,onLevel,onEnd});this.phase='opening';this.abort=new AbortController();this.frames=[];this.segment=[];this.pending=[];this.samples=0;this.segmentSamples=0;this.silence=0;this.voiced=false;this.peak=0;this.text='';this.inflight=null;this.closed=false}
+ constructor({language='',lang='en',request,onState,onText,onLevel,onEnd}){Object.assign(this,{language,lang,request,onState,onText,onLevel,onEnd});this.phase='opening';this.abort=new AbortController();this.frames=[];this.segment=[];this.pending=[];this.samples=0;this.segmentSamples=0;this.silence=0;this.voiced=false;this.peak=0;this.text='';this.inflight=null;this.closed=false}
  async start(){
   try{
-   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error('Microphone recording is not supported in this browser.');
+   const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio||!navigator.mediaDevices?.getUserMedia||!window.AudioWorkletNode)throw Error(this.lang==='fa'?'ضبط صدا در این مرورگر پشتیبانی نمی‌شود.':'Microphone recording is not supported in this browser.');
    this.ctx=new Audio();const resumed=this.ctx.resume();resumed.catch(()=>{});
    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
    if(this.closed){stream.getTracks().forEach(t=>t.stop());return}this.stream=stream;
@@ -16,7 +16,14 @@ export class LiveDictation{
    this.node.port.onmessage=e=>this.frame(e.data);this.source.connect(this.node);this.node.connect(this.mute);this.mute.connect(this.ctx.destination);
    this.phase='listening';this.onState('listening');this.timer=setTimeout(()=>this.stop(),MAX_SECONDS*1000);
    stream.getAudioTracks().forEach(t=>t.addEventListener('ended',()=>this.stop(),{once:true}));
-  }catch(e){if(!this.closed)this.finish({error:e.message,canceled:false})}
+  }catch(e){
+   const messages=this.lang==='fa'?{
+    NotAllowedError:'دسترسی به میکروفون را در تنظیمات مرورگر فعال کنید.',
+    NotFoundError:'میکروفونی پیدا نشد.',
+    NotReadableError:'میکروفون در دسترس نیست. برنامه‌های ضبط صدا را ببندید و دوباره تلاش کنید.'
+   }:{NotAllowedError:'Allow microphone access in browser settings and try again.'};
+   if(!this.closed)this.finish({error:messages[e.name]||e.message,canceled:false})
+  }
  }
  frame({pcm,level}){
   if(this.phase!=='listening'||this.closed||!(pcm instanceof Int16Array))return;

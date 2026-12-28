@@ -109,6 +109,42 @@
           "value": "application/javascript; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/ios",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/ios/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/voice",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/voice/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -130,6 +166,22 @@
     },
     {
       "source": "/classic/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ios",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/ios/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/voice",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/voice/",
       "destination": "/index.html"
     }
   ],
