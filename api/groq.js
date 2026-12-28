@@ -83,6 +83,7 @@ export default async function handler(req,res){
    }
    const session=verifyLiveToken(b.token,user.id,secret);
    const form=liveAudio(b);
+   await reserveRate(b.final?'tinyasr-live-final':'tinyasr-live-preview',session.nonce,300,b.final?3:40);
    await reserveRate('tinyasr-live-user',user.id,60,30);
    await reserveRate('tinyasr-live-global','global',60,60);
    const disconnected=new AbortController();res.once('close',()=>disconnected.abort());

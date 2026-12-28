@@ -8,4 +8,4 @@ export function wavBytes(frames){
 }
 export function toBase64(bytes){let text='';for(let i=0;i<bytes.length;i+=0x4000)text+=String.fromCharCode(...bytes.subarray(i,i+0x4000));return btoa(text)}
 export function joinTranscript(a,b){return [String(a||'').trim(),String(b||'').trim()].filter(Boolean).join(' ')}
-export function shouldFlush(samples,silence,voiced){return samples>=RATE*5.5||(voiced&&samples>=RATE*2.0&&silence>=RATE*.55)}
+export function shouldFlush(samples,silence,voiced){return samples>=RATE*4.5||(voiced&&samples>=RATE*2.0&&silence>=RATE*.55)}
