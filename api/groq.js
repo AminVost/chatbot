@@ -9,6 +9,7 @@ import {jsonBody,safeProviderMessage} from '../lib/security.js';
 import {sameOrigin} from '../lib/origins.js';
 import {reserveRate} from '../lib/security-rate.js';
 import {transcribeTinyASR} from '../lib/tinyasr.js';
+import {issueLiveToken,verifyLiveToken,liveAudio} from '../lib/live-asr.js';
 import {TINYASR_ID} from '../lib/models.js';
 import {modelCatalog,requireModel} from '../lib/model-catalog.js';
 import { identity, reserve } from '../lib/account.js';
@@ -70,7 +71,25 @@ export default async function handler(req,res){
  let orDay=null,orModel=null,zaiDay=null,zaiModel=null,zaiAttempts=0,zaiCode,stats={success:false,prompt:0,completion:0};
  try{
   const b=jsonBody(req,4100000);
-  const user=await identity(req);if(b.op==='nvidiaTool'){
+  const user=await identity(req);
+  if(b.op==='sttLiveStart'||b.op==='sttLiveChunk'){
+   const secret=process.env.NEON_AUTH_COOKIE_SECRET;
+   if(!secret)return res.status(503).json({error:'TinyASR unavailable'});
+   if(b.op==='sttLiveStart'){
+    if(b.language&&!['fa','en'].includes(b.language))invalid('TinyASR supports Persian and English only');
+    await reserveRate('tinyasr-live-start',user.id,60,3);
+    await reserve(user,'stt',TINYASR_ID);
+    return res.status(200).json({token:issueLiveToken(user.id,b.language||'',secret)});
+   }
+   const session=verifyLiveToken(b.token,user.id,secret);
+   const form=liveAudio(b);
+   await reserveRate('tinyasr-live-user',user.id,60,30);
+   await reserveRate('tinyasr-live-global','global',60,60);
+   const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
+   const result=await transcribeTinyASR(form,session.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]));
+   return res.status(200).json(result);
+  }
+  if(b.op==='nvidiaTool'){
    if(!user.admin)return res.status(403).json({error:'NVIDIA trial is restricted to internal administrator evaluation'});
    if(!process.env.NVIDIA_API_KEY)return res.status(503).json({error:'NVIDIA: provider unavailable'});
    await reserveRate('nvidia-trial','global',60,20);
