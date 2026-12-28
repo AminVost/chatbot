@@ -8,6 +8,8 @@ import {reserveRouter,recordRouter} from '../lib/openrouter-usage.js';
 import {jsonBody,safeProviderMessage} from '../lib/security.js';
 import {sameOrigin} from '../lib/origins.js';
 import {reserveRate} from '../lib/security-rate.js';
+import {transcribeTinyASR} from '../lib/tinyasr.js';
+import {TINYASR_ID} from '../lib/models.js';
 import {modelCatalog,requireModel} from '../lib/model-catalog.js';
 import { identity, reserve } from '../lib/account.js';
 import { modelInfo, allowed, voices } from '../lib/models.js';
@@ -80,6 +82,14 @@ export default async function handler(req,res){
   if(!user.admin)await reserveRate('generation',user.id,60,30);
   if(isNv){await reserveRate('nvidia-trial','global',60,20);}
   else if(!isOr)await requireModel(b.model);
+  if(b.model===TINYASR_ID){
+   if(b.language&&!['fa','en'].includes(b.language))invalid('TinyASR supports Persian and English only');
+   await reserveRate('tinyasr','global',60,8);
+   await reserve(user,b.op,b.model);
+   const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
+   const result=await transcribeTinyASR(p.form,b.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]));
+   return res.status(200).json(result);
+  }
   const isZai=Boolean(zaiInfo(b.model));const key=isNv?process.env.NVIDIA_API_KEY:isOr?process.env.OPENROUTER_API_KEY:isZai?process.env.ZAI_API_KEY:process.env.GROQ_API_KEY;if(!key)return res.status(503).json({error:'Provider unavailable'});
   await reserve(user,b.op,b.model||'');
   const headers={Authorization:'Bearer '+key};
