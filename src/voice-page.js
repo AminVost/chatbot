@@ -1,6 +1,7 @@
 import {LiveDictation} from './live-dictation.js';
 import {MAX_SECONDS, toBase64} from './live-audio.js';
-import {TINYASR_ID} from '../lib/models.js';
+import {TINYASR_ID,LOMBALO_ID} from '../lib/models.js';
+import {voicePrefs,saveVoicePrefs} from './voice-enhancer.js';
 import {audioSelection} from '../lib/audio.js';
 import {sphere} from './ios-ui.js';
 
@@ -29,7 +30,7 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
  page.setAttribute('aria-labelledby','voice-title');
  const action = (name, glyph, label) => `<button type="button" id="${name}" aria-label="${label}" title="${label}">${icon(glyph)}</button>`;
  page.innerHTML = `<div class="voice-wrap">
-  <header>${action('voiceClose','close',t('close'))}<div><h1 id="voice-title">${t('stt')}</h1><small dir="ltr">TinyASR</small></div>
+  <header>${action('voiceClose','close',t('close'))}<div><h1 id="voice-title">${t('stt')}</h1><select id="voiceEngine" aria-label="${tr('مدل تشخیص گفتار','Recognition model')}"><option value="${TINYASR_ID}">TinyASR · FA/EN</option><option value="${LOMBALO_ID}">Persian Lombalo · FA</option></select></div>
   <select id="voiceLanguage" aria-label="${t('language')}"><option value="">${tr('خودکار','Auto')}</option><option value="fa">فارسی</option><option value="en">English</option></select></header>
   <section class="voice-stage">
    ${sphere}
@@ -57,7 +58,9 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
  document.body.append(page);
  const el = selector => page.querySelector(selector);
  const editor=el('textarea'), error=el('#voiceError'), status=el('#voiceStatus'), record=el('#voiceRecord');
- const file=el('input'), cancel=el('#voiceCancel'), language=el('select'), orb=el('.voice-sphere');
+ const file=el('input'), cancel=el('#voiceCancel'), language=el('#voiceLanguage'), engine=el('#voiceEngine'), orb=el('.voice-sphere');
+ engine.value=voicePrefs().model;
+ function engineLanguage(){const persian=engine.value===LOMBALO_ID;if(persian)language.value='fa';language.disabled=persian||!!(session||upload)}
  const bars=Array.from(page.querySelectorAll('#voiceMeter i'));
  const levels=bars.map(()=>0.12);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -69,7 +72,7 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
   status.textContent=labels[phase];
   el('.voice-notes').hidden=!editor.value&&!active;
   editor.readOnly=active;
-  language.disabled=active;
+  engine.disabled=active;engineLanguage();
   el('.voice-actions').hidden=active;
   el('#voiceUpload').hidden=active;
   cancel.hidden=!active;
@@ -88,7 +91,7 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
  }
  function prepare() {
   showError('');
-  if(!ready(showError))return false;
+  if(!ready(showError,engine.value))return false;
   base=editor.value;
   el('time').textContent='00:00 / '+clock(MAX_SECONDS);
   levels.fill(.12);
@@ -118,7 +121,7 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
  record.onclick=()=>{
   if(session)return session.stop();
   if(upload||!prepare())return;
-  session=new LiveDictation({lang,language:language.value,request,onState:state,onText:preview,onLevel:meter,onEnd:finish});
+  session=new LiveDictation({lang,model:engine.value,language:language.value,request,onEnhance:status=>{el('.voice-stage').title=status==='fallback'?tr('پردازش محلی در دسترس نبود؛ استفاده از صدای خام','Local enhancement unavailable; raw audio used'):tr('پردازش محلی فعال است','Local enhancement active')},onState:state,onText:preview,onLevel:meter,onEnd:finish});
   state('opening');
   session.start();
  };
@@ -134,7 +137,7 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
   try{
    const bytes=new Uint8Array(await audio.arrayBuffer());
    if(closed||controller.signal.aborted)return;
-   const data=await request({op:'stt',model:TINYASR_ID,language:language.value,filename:check.filename,file:toBase64(bytes)},controller.signal);
+   const data=await request({op:'stt',model:engine.value,language:language.value,filename:check.filename,file:toBase64(bytes)},controller.signal);
    if(upload===controller)finish({text:data.text?.trim()||''});
   }catch(e){if(upload===controller)finish({error:e.message})}
  };
@@ -175,6 +178,7 @@ export function openVoicePage({lang, t, icon, request, ready, onExit, download, 
  page.oncancel=e=>{e.preventDefault();exit()};
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',away);
+ engine.onchange=()=>{saveVoicePrefs({model:engine.value});engineLanguage()};
  state(initial?'done':'idle');
  page.showModal();
  return exit;
