@@ -8,6 +8,7 @@ import os
 import tempfile
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 os.environ["XDG_CACHE_HOME"] = "/tmp/vost-tinyasr-cache"
@@ -16,6 +17,44 @@ MAX_BYTES = 3_000_000
 MAX_SAMPLES = 120 * 16_000
 _lock = threading.Lock()
 _model = None
+_model_id = None
+LOMBALO = 'tinyasr/persian-lombalo'
+TINYASR = 'tinyasr/en-fa'
+LOMBALO_URL = 'https://huggingface.co/lombalo/persian-lombalo/resolve/1de4791/en-fa.tzf'
+LOMBALO_SHA = 'ab1d1a7c78eab2c372800789cb4a2e45f0b74564e860d392cd15bc345f839731'
+
+def lombalo_path():
+    directory = Path('/tmp/vost-tinyasr-cache/lombalo')
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / (LOMBALO_SHA + '.tzf')
+    if path.is_file():
+        with path.open('rb') as f:
+            if 34_000_000 <= path.stat().st_size <= 36_000_000 and hashlib.file_digest(f, 'sha256').hexdigest() == LOMBALO_SHA:
+                return path
+    temp = None
+    try:
+        sha = hashlib.sha256()
+        size = 0
+        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as out:
+            temp = Path(out.name)
+            with urllib.request.urlopen(LOMBALO_URL, timeout=30) as response:
+                if not response.geturl().startswith('https://'):
+                    raise OSError('Non-HTTPS model redirect')
+                deadline = time.monotonic() + 55
+                while chunk := response.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > 36_000_000 or time.monotonic() > deadline:
+                        raise OSError('Model download exceeds limits')
+                    sha.update(chunk)
+                    out.write(chunk)
+        if size < 34_000_000 or sha.hexdigest() != LOMBALO_SHA:
+            raise OSError('Model integrity check failed')
+        temp.replace(path)
+        return path
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
 
 def authorized(headers, payload):
     secret = os.environ.get("NEON_AUTH_COOKIE_SECRET")
@@ -29,13 +68,18 @@ def authorized(headers, payload):
     return hmac.compare_digest(sig, expected)
 
 def infer(payload):
-    global _model
+    global _model, _model_id
     if not _lock.acquire(blocking=False):
         return 429, {"error": "Busy"}
     try:
         try:
             body = json.loads(payload)
             language = body.get("language", "")
+            model_id = body.get('model', TINYASR)
+            if model_id not in (TINYASR, LOMBALO) or (model_id == LOMBALO and language not in ('', 'fa')):
+                return 400, {"error": "Invalid model or language"}
+            if model_id == LOMBALO:
+                language = 'fa'
             if language not in ("", "fa", "en"):
                 return 400, {"error": "Invalid language"}
             audio = base64.b64decode(body["file"], validate=True)
@@ -68,8 +112,14 @@ def infer(payload):
                         return 400, {"error": "Empty audio"}
                 except (ValueError, OSError, struct.error):
                     return 400, {"error": "Invalid audio"}
-                if _model is None:
-                    _model = Model("en-fa", threads=1)
+                if _model is None or _model_id != model_id:
+                    _model = None
+                    _model_id = None
+                    _model = Model(lombalo_path() if model_id == LOMBALO else 'en-fa', threads=1)
+                    if model_id == LOMBALO and 'fa' not in _model.languages:
+                        _model = None
+                        raise ValueError('Lombalo model lacks Persian')
+                    _model_id = model_id
                 result = _model.transcribe(wav, language=language or ["fa", "en"])
                 return 200, {"text": result.text}
         except Exception as exc:

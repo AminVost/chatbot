@@ -10,7 +10,7 @@ import {sameOrigin} from '../lib/origins.js';
 import {reserveRate} from '../lib/security-rate.js';
 import {transcribeTinyASR} from '../lib/tinyasr.js';
 import {issueLiveToken,verifyLiveToken,liveAudio} from '../lib/live-asr.js';
-import {TINYASR_ID} from '../lib/models.js';
+import {TINYASR_ID,LOMBALO_ID,isLocalASR} from '../lib/models.js';
 import {modelCatalog,requireModel} from '../lib/model-catalog.js';
 import { identity, reserve } from '../lib/account.js';
 import { modelInfo, allowed, voices } from '../lib/models.js';
@@ -77,9 +77,12 @@ export default async function handler(req,res){
    if(!secret)return res.status(503).json({error:'TinyASR unavailable'});
    if(b.op==='sttLiveStart'){
     if(b.language&&!['fa','en'].includes(b.language))invalid('TinyASR supports Persian and English only');
+    const model=b.model??TINYASR_ID;if(!isLocalASR(model))invalid('Invalid dictation model');
+    if(model===LOMBALO_ID&&b.language&&b.language!=='fa')invalid('Lombalo supports Persian only');
+    const language=model===LOMBALO_ID?'fa':b.language||'';
     await reserveRate('tinyasr-live-start',user.id,60,3);
-    await reserve(user,'stt',TINYASR_ID);
-    return res.status(200).json({token:issueLiveToken(user.id,b.language||'',secret)});
+    await reserve(user,'stt',model);
+    return res.status(200).json({token:issueLiveToken(user.id,language,secret,Date.now(),model)});
    }
    const session=verifyLiveToken(b.token,user.id,secret);
    const form=liveAudio(b);
@@ -87,7 +90,7 @@ export default async function handler(req,res){
    await reserveRate('tinyasr-live-user',user.id,60,30);
    await reserveRate('tinyasr-live-global','global',60,60);
    const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
-   const result=await transcribeTinyASR(form,session.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]));
+   const result=await transcribeTinyASR(form,session.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]),session.model);
    return res.status(200).json(result);
   }
   if(b.op==='nvidiaTool'){
@@ -102,12 +105,13 @@ export default async function handler(req,res){
   if(!user.admin)await reserveRate('generation',user.id,60,30);
   if(isNv){await reserveRate('nvidia-trial','global',60,20);}
   else if(!isOr)await requireModel(b.model);
-  if(b.model===TINYASR_ID){
+  if(isLocalASR(b.model)){
+   if(b.model===LOMBALO_ID&&b.language&&b.language!=='fa')invalid('Lombalo supports Persian only');
    if(b.language&&!['fa','en'].includes(b.language))invalid('TinyASR supports Persian and English only');
    await reserveRate('tinyasr','global',60,8);
    await reserve(user,b.op,b.model);
    const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
-   const result=await transcribeTinyASR(p.form,b.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]));
+   const result=await transcribeTinyASR(p.form,b.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]),b.model);
    return res.status(200).json(result);
   }
   const isZai=Boolean(zaiInfo(b.model));const key=isNv?process.env.NVIDIA_API_KEY:isOr?process.env.OPENROUTER_API_KEY:isZai?process.env.ZAI_API_KEY:process.env.GROQ_API_KEY;if(!key)return res.status(503).json({error:'Provider unavailable'});
