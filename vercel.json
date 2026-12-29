@@ -4,10 +4,12 @@
   "outputDirectory": "dist",
   "functions": {
     "api/groq.js": {
-      "maxDuration": 120
+      "maxDuration": 120,
+      "excludeFiles": "{public,dist,test}/**"
     },
     "api/tinyasr.py": {
-      "maxDuration": 120
+      "maxDuration": 120,
+      "excludeFiles": "{public,dist,src,test,scripts}/**"
     }
   },
   "headers": [
