@@ -4,6 +4,8 @@
 
 const ORT_CDN = "/ai-assets/";
 import * as ort from '/ai-assets/ort.wasm.min.mjs';
+import '/model-cache.js';
+const modelCache=globalThis.VostModelCache.client;
 
 const CACHE_NAME = "vost-tiny-ava-188fd27c";
 const CACHE_URLS = [
@@ -66,49 +68,13 @@ function sendStatus(text, progress = null) {
   postMessage({ type: "status", text, progress });
 }
 
-async function isCached() {
-  try {
-    const store = await caches.open(CACHE_NAME);
-    const hits = await Promise.all(CACHE_URLS.map((u) => store.match(u)));
-    return hits.every(Boolean);
-  } catch (_) { return false; }
-}
-
-async function fetchBytes(url, label, baseP, spanP) {
-  let store = null;
-  try {
-    store = await caches.open(CACHE_NAME);
-    const hit = await store.match(url);
-    if (hit) {
-      sendStatus(`${label} (cached)`, baseP + spanP);
-      return new Uint8Array(await hit.arrayBuffer());
-    }
-  } catch (_) { store = null; }
-
-  const resp = await fetch(url);
-  if (!resp.ok) throw new Error(`HTTP ${resp.status} fetching ${url}`);
-  const total = Number(resp.headers.get("content-length")) || 0;
-  if (!resp.body || !total) {
-    const buf = new Uint8Array(await resp.arrayBuffer());
-    if (store) store.put(url, new Response(buf)).catch(() => {});
-    sendStatus(label, baseP + spanP);
-    return buf;
-  }
-  const reader = resp.body.getReader();
-  const chunks = [];
-  let got = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    got += value.length;
-    sendStatus(label, baseP + spanP * Math.min(1, got / total));
-  }
-  const out = new Uint8Array(got);
-  let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.length; }
-  if (store) store.put(url, new Response(out)).catch(() => {});
-  return out;
+async function isCached() { return modelCache.ready(VostModelCache.ava); }
+async function fetchBytes(url,label,baseP,spanP) {
+  sendStatus(label,baseP);
+  const asset=await modelCache.get(url);
+  const bytes=new Uint8Array(await asset.response.arrayBuffer());
+  postMessage({type:'status',text:label,progress:baseP+spanP,cached:asset.source==='cache',stored:asset.stored});
+  return bytes;
 }
 
 async function loadAll() {
@@ -378,7 +344,7 @@ self.onmessage = async (ev) => {
       return;
     }
     if (msg.type === "clear_cache") {
-      await caches.delete(CACHE_NAME);
+      // Cache removal is managed by the browser; never wipe other AI assets.
       g2pEncSess = null; g2pDecSess = null; ttsSess = null; enLex = null;
       postMessage({ type: "cache_cleared" });
       return;

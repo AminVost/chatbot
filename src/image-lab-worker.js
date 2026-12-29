@@ -1,14 +1,18 @@
 import {rgbPlanar,normalizedMask,alphaMask,tiles,tilePixels,pasteTile,detections} from './image-lab-core.js';
 const status=(stage,progress)=>postMessage({type:'progress',stage,progress});
-let ort;
+let ort,modelCache;
 self.onmessage=async({data})=>{
  let session;try{
  const {kind,rgba,width,height,small,smallWidth,smallHeight,threshold}=data;
  status('loading',5);
+ await import(/* @vite-ignore */ new URL('/model-cache.js',self.location.origin).href);
+ modelCache??=globalThis.VostModelCache.client;
  ort??=await import(/* @vite-ignore */ new URL('/ai-assets/ort.wasm.min.mjs',self.location.origin).href);
  ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=new URL('/ai-assets/',self.location.origin).href;
  const file={remove:'u2netp.onnx',upscale:'realesrgan.onnx',detect:'ssd-mobilenet.onnx'}[kind];if(!file)throw Error('Unknown image model');
- session=await ort.InferenceSession.create('/ai-assets/'+file,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+ const asset=await modelCache.get('/ai-assets/'+file);status(asset.source==='cache'?'cached':'loading',12);
+ const bytes=new Uint8Array(await asset.response.arrayBuffer());
+ session=await ort.InferenceSession.create(bytes,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
  status('running',20);
  const run=async(values,type,dims)=>session.run({[session.inputNames[0]]:new ort.Tensor(type,values,dims)});
  if(kind==='remove'){
