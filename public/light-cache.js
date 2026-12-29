@@ -1,0 +1,14 @@
+(function(scope){
+ const ROOT='/ai-assets/light-v1/',CACHE='vost-light-models-v1';
+ let manifestPromise;const jobs=new Map();
+ async function store(){try{return await scope.caches?.open(CACHE)}catch{return null}}
+ async function match(c,k){try{return await c?.match(k)}catch{return null}}
+ async function put(c,k,r){try{if(c)await c.put(k,r.clone());return !!c}catch{return false}}
+ async function manifest(){if(!manifestPromise)manifestPromise=(async()=>{const c=await store();let r;try{r=await scope.fetch(ROOT+'manifest.json',{cache:'no-cache',credentials:'omit'});if(!r.ok||!r.headers.get('content-type')?.includes('json'))throw Error('Manifest unavailable');await put(c,ROOT+'manifest.json',r)}catch{r=await match(c,ROOT+'manifest.json')}if(!r?.ok)throw Error('Model manifest unavailable');const m=await r.json();if(!m||typeof m!=='object'||Object.keys(m).length>80)throw Error('Invalid model manifest');return m})().catch(e=>{manifestPromise=null;throw e});return manifestPromise}
+ const sha=async b=>Array.from(new Uint8Array(await scope.crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
+ function name(input){try{const u=new URL(typeof input==='string'?input:input.url,scope.location.origin);if(u.origin!==scope.location.origin||!u.pathname.startsWith(ROOT)||u.search||u.hash)return null;const p=u.pathname.slice(ROOT.length);return /^[a-zA-Z0-9._/-]+$/.test(p)&&!p.split('/').some(v=>v==='..'||v==='.'||!v)&&p!=='manifest.json'?p:null}catch{return null}}
+ function handles(r){return r.method==='GET'&&!r.headers.has('range')&&!!name(r)}
+ async function get(input){const p=name(input);if(!p)throw Error('Unknown local asset');const m=await manifest(),spec=m[p];if(!Object.hasOwn(m,p)||!spec||!Number.isInteger(spec.size)||spec.size<1||spec.size>33554432||!/^[a-f0-9]{64}$/.test(spec.sha))throw Error('Unknown local model asset: '+p);const url=ROOT+p,key=url+'?model='+spec.sha,c=await store();let hit=await match(c,key);if(hit)return {response:hit,source:'cache',stored:true};if(jobs.has(key)){const r=await jobs.get(key);return {...r,response:r.response.clone()}}
+ const task=(async()=>{let response=await scope.fetch(url,{cache:'force-cache',credentials:'omit'});const valid=async r=>{if(!r.ok||r.status!==200||r.headers.get('content-type')?.includes('text/html'))return false;const b=await r.clone().arrayBuffer();return b.byteLength===spec.size&&await sha(b)===spec.sha};if(!await valid(response)){response=await scope.fetch(url,{cache:'reload',credentials:'omit'});if(!await valid(response))throw Error('Invalid model asset '+p)}return {response,source:'download',stored:await put(c,key,response)}})();jobs.set(key,task);try{const r=await task;return {...r,response:r.response.clone()}}finally{jobs.delete(key)}}
+ scope.VostLightCache={ROOT,get,handles,manifest};
+})(globalThis);
