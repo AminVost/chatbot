@@ -1,0 +1,28 @@
+export function speechWav(samples,rate=24000){
+ if(!(samples instanceof Float32Array)||samples.length<1||samples.length>rate*180||rate!==24000)throw Error('Invalid speech output');
+ const data=new ArrayBuffer(44+2*samples.length),view=new DataView(data),ascii=(at,s)=>{for(let i=0;i<s.length;i++)view.setUint8(at+i,s.charCodeAt(i))};
+ ascii(0,'RIFF');view.setUint32(4,data.byteLength-8,true);ascii(8,'WAVE');ascii(12,'fmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);ascii(36,'data');view.setUint32(40,samples.length*2,true);
+ for(let i=0;i<samples.length;i++){const x=Math.max(-1,Math.min(1,Number.isFinite(samples[i])?samples[i]:0));view.setInt16(44+2*i,Math.round(x*(x<0?32768:32767)),true)}
+ return new Blob([data],{type:'audio/wav'});
+}
+export function mountAvaStudio(main,lang){
+ const fa=lang==='fa',tr=(f,e)=>fa?f:e;
+ main.innerHTML='<section class="toolpage ava-studio"><h1>'+tr('تولید صدای فارسی و انگلیسی','Persian & English speech')+'</h1><p>Tiny-Ava V2 · '+tr('تبدیل متن به گفتار روی دستگاه شما','On-device neural text-to-speech')+'</p><div class="panel"><div class="ava-art" aria-hidden="true">'+Array.from({length:23},(_,i)=>'<i style="--height:'+(8+Math.round(34*Math.sin(Math.PI*(i+1)/24)*(.55+.45*Math.sin(i*2.7)**2)))+'px"></i>').join('')+'</div><label>'+tr('متن','Text')+'<textarea id="avaText" class="field" rows="5" maxlength="500" dir="auto" placeholder="'+tr('متن فارسی یا انگلیسی را بنویسید…','Enter Persian or English text…')+'"></textarea></label><div class="small" id="avaCount" dir="ltr">0 / 500</div><div class="ava-options"><label>'+tr('گوینده','Voice')+'<select class="field" id="avaVoice"><option value="mana">'+tr('مانا · فارسی','Mana · Persian')+'</option><option value="parisa">'+tr('پریسا · فارسی','Parisa · Persian')+'</option><option value="en_f2">'+tr('مایا · انگلیسی','Maya · English')+'</option></select></label><label>'+tr('سرعت','Speed')+'<select class="field" id="avaSpeed"><option value=".8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option></select></label></div><div class="tool-actions"><button type="button" class="primary" id="avaSpeak">'+tr('تولید صدا','Generate speech')+'</button><button type="button" class="subtle" id="avaCancel" hidden>'+tr('لغو','Cancel')+'</button></div><progress id="avaProgress" max="1" hidden></progress><div id="avaStatus" class="small" role="status"></div><div id="avaError" class="error" role="alert" hidden></div></div><div id="avaOutput" class="panel" hidden><audio controls preload="metadata"></audio><a id="avaDownload" class="subtle" download="vost-tiny-ava.wav">'+tr('دانلود WAV','Download WAV')+'</a></div><p class="small">'+tr('مدل‌ها در اولین استفاده بارگیری می‌شوند (حدود ۴۸ مگابایت به‌علاوه موتور پردازش). متن و صدا به سرور ارسال نمی‌شوند.','Models are downloaded on first use (about 48 MB plus the inference runtime). Text and audio stay on your device.')+' <a href="/ai-licenses/TINY-AVA-CREDITS.txt" target="_blank" rel="noopener">Credits</a></p></section>';
+ const root=main.querySelector('.ava-studio'),el=s=>root.querySelector(s),text=el('#avaText'),speak=el('#avaSpeak'),cancel=el('#avaCancel'),status=el('#avaStatus'),error=el('#avaError'),progress=el('#avaProgress'),output=el('#avaOutput');let worker=null,url=null,busy=false,id=0,timer;
+ const release=()=>{clearTimeout(timer);worker?.terminate();worker=null;busy=false};
+ const reset=()=>{release();if(url){URL.revokeObjectURL(url);url=null}observer.disconnect()};
+ const observer=new MutationObserver(()=>{if(!root.isConnected)reset()});observer.observe(document.body,{childList:true,subtree:true});
+ const update=()=>{el('#avaCount').textContent=text.value.length+' / 500';speak.disabled=busy||!text.value.trim();cancel.hidden=!busy;text.disabled=busy;el('#avaVoice').disabled=busy;el('#avaSpeed').disabled=busy;root.classList.toggle('is-speaking',busy);if(!busy)progress.hidden=true};text.oninput=update;update();
+ const fail=message=>{release();error.textContent=message;error.hidden=false;status.textContent='';update()};
+ cancel.onclick=()=>{release();status.textContent=tr('لغو شد','Canceled');update()};
+ speak.onclick=()=>{
+  if(busy||!text.value.trim())return;
+  if(url){URL.revokeObjectURL(url);url=null}output.hidden=true;output.querySelector('audio').removeAttribute('src');error.hidden=true;busy=true;update();status.textContent=tr('آماده‌سازی مدل…','Preparing model…');progress.hidden=false;progress.removeAttribute('value');
+  try{worker=new Worker('/ava-worker.mjs',{type:'module'});const current=++id;worker.onerror=e=>fail(tr('اجرای مدل در این مرورگر ناموفق بود.','Model could not run in this browser.')+' '+(e.message||''));worker.onmessage=({data})=>{
+   if(!busy||current!==id)return;
+   if(data.type==='status'){if(Number.isFinite(data.progress)){progress.value=data.progress;status.textContent=tr('بارگیری و آماده‌سازی مدل…','Loading model…')}else{progress.removeAttribute('value');status.textContent=tr('در حال تولید صدا…','Generating speech…')}}
+   else if(data.type==='done'){try{url=URL.createObjectURL(speechWav(data.audio,data.sampleRate));output.querySelector('audio').src=url;el('#avaDownload').href=url;output.hidden=false;status.textContent=tr('صدا آماده است','Audio ready');release();update()}catch(e){fail(e.message)}}
+   else if(data.type==='error')fail(data.message)
+  };worker.postMessage({type:'speak',id:current,text:text.value.trim(),voice:el('#avaVoice').value,speed:Number(el('#avaSpeed').value)});timer=setTimeout(()=>fail(tr('پردازش بیش از حد طول کشید. متن کوتاه‌تری امتحان کنید.','Processing timed out. Try shorter text.')),180000)}catch(e){fail(e.message)}
+ };
+}

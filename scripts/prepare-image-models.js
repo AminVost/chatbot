@@ -40,3 +40,19 @@ SSD MobileNet V1 INT8 — ONNX Model Zoo, Intel contributors; https://huggingfac
 ONNX Runtime Web 1.22.0 — Microsoft, MIT; https://github.com/microsoft/onnxruntime\nFull license texts: APACHE-2.0.txt, REAL-ESRGAN-LICENSE.txt, ONNX-MODEL-ZOO-LICENSE.txt, ONNX-RUNTIME-LICENSE.txt
 `);
 console.log('AI image assets ready');
+
+const avaRevision='188fd27c7df8a3672f06ccc172885916256b87e6';
+const avaSpecs=[
+ ['ava-g2p-encoder.onnx','g2p/g2p_encoder.onnx',3459754,'4552ee4941dd67ff3e4adb26e5c47787cd947b21'],
+ ['ava-g2p-decoder.onnx','g2p/g2p_decoder.onnx',5305604,'29d7ef2f6c8ca944d9ad655625e1d194a3b757a2'],
+ ['ava-lexicon.tsv','lexicon_en.tsv',3454357,'7d74d35e416140428fcab093aa37a43b0279548d'],
+ ['tiny-ava-v2.onnx','tiny-ava-v2.onnx',36034045,'ae801508cd75ae8dae44c186a0c5c0af0f394e77']
+];
+function gitBlobHash(bytes){return createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')}
+await Promise.all(avaSpecs.map(async([name,path,size,digest])=>{
+ const target=join(dir,name);
+ const valid=b=>b?.length===size&&gitBlobHash(b)===digest;
+ let bytes;try{bytes=await readFile(target)}catch{}
+ if(!valid(bytes)){bytes=await fetchFile('https://raw.githubusercontent.com/mallahyari/tiny-ava/'+avaRevision+'/demo/assets/'+path,size);if(!valid(bytes))throw Error('Invalid pinned Tiny-Ava asset '+name);await writeFile(target,bytes)}
+ console.log('Tiny-Ava asset',name,size,'SHA256',sha(bytes));
+}));
