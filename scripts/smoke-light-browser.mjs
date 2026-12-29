@@ -1,5 +1,6 @@
-import {mkdtemp,rm,readFile,stat} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,stat,mkdir,writeFile,readdir} from 'node:fs/promises';
 import {createRequire} from 'node:module';
+import {brotliDecompressSync} from 'node:zlib';
 import {spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
@@ -22,7 +23,12 @@ try{
   res.setHeader('Content-Type',types[extname(file)]||'application/octet-stream');res.end(await readFile(file));
  }catch{res.writeHead(404);res.end()}});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- browser=await puppeteer.launch({executablePath:await chromium.executablePath(),headless:true,args:[...chromium.args,'--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'],defaultViewport:{width:640,height:480},timeout:60000});
+ const libRoot=join(tmp,'chromium-libraries');await mkdir(libRoot,{recursive:true});
+ const archive=join(tmp,'al2023.tar');await writeFile(archive,brotliDecompressSync(await readFile(join(tmp,'node_modules/@sparticuz/chromium/bin/al2023.tar.br'))));
+ const unpack=spawnSync('tar',['-xf',archive,'-C',libRoot]);if(unpack.status!==0)throw Error('Chromium libraries could not be unpacked');
+ const libs=[];async function findLibraries(path){const items=await readdir(path,{withFileTypes:true});if(items.some(x=>x.name.endsWith('.so')||x.name.includes('.so.')))libs.push(path);for(const x of items)if(x.isDirectory())await findLibraries(join(path,x.name))}await findLibraries(libRoot);
+ const executablePath=await chromium.executablePath();const env={...process.env,LD_LIBRARY_PATH:[...libs,'/tmp','/tmp/al2023/lib',process.env.LD_LIBRARY_PATH||''].join(':')};
+ browser=await puppeteer.launch({executablePath,env,headless:true,args:[...chromium.args,'--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader'],defaultViewport:{width:640,height:480},timeout:60000});
  const page=await browser.newPage();page.setDefaultTimeout(90000);page.on('pageerror',e=>console.log('Browser smoke page error:',e.message));
  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
  const results=await page.evaluate(async()=>{
