@@ -70,3 +70,5 @@ await Promise.all(voiceSpecs.map(async([name,url,size,digest])=>{
 await import('./smoke-voice-models.mjs');
 
 if(process.env.VERCEL==='1'||process.env.VOST_SMOKE_LOMBALO==='1')await import('./run-lombalo-smoke.mjs');
+
+await import('./prepare-advanced-models.mjs');
