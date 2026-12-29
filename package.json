@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "prebuild": "node scripts/prepare-image-models.js",
+    "predev": "node scripts/prepare-image-models.js"
   },
   "dependencies": {
     "@fontsource-variable/vazirmatn": "^5.0.0",
