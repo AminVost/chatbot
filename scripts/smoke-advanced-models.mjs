@@ -1,4 +1,6 @@
-import {readFile} from 'node:fs/promises';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';import {embedText,similarity,inpaint,localTurns,normalizeVector} from '../src/advanced-inference.js';
+import {readFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {monoResample} from '../src/voice-dsp.js';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import assert from 'node:assert/strict';import {embedText,similarity,inpaint,localTurns,normalizeVector,diarize} from '../src/advanced-inference.js';
 const dir=resolve('public/ai-assets'),adv=resolve(dir,'advanced'),manifest=JSON.parse(await readFile(resolve(adv,'manifest.json'),'utf8'));
 const ort=await import(pathToFileURL(resolve(dir,'ort.wasm.min.mjs')).href);ort.env.wasm.numThreads=1;ort.env.wasm.proxy=false;ort.env.wasm.wasmPaths=pathToFileURL(dir+'/').href;
 const read=async id=>Buffer.concat(await Promise.all(manifest[id].parts.map(x=>readFile(resolve(adv,x.file)))));
@@ -9,3 +11,14 @@ let session=await load('e5');try{const tok=new Tokenizer(JSON.parse(await read('
 session=await load('lama');try{const rgba=new Uint8ClampedArray(512*512*4),mask=new Uint8Array(512*512);for(let i=0;i<mask.length;i++){rgba[i*4]=i%256;rgba[i*4+1]=130;rgba[i*4+2]=180;rgba[i*4+3]=255;if(i%512>=200&&i%512<230&&Math.floor(i/512)>=200&&Math.floor(i/512)<230)mask[i]=255}const out=await inpaint(ort,session,rgba,mask);assert.equal(out.length,rgba.length);assert.equal(out[0],rgba[0]);assert.ok(out.some((x,i)=>x!==rgba[i]));console.log('LaMa real masked image inference passed')}finally{await session.release()}
 session=await load('pyannote');try{const input=new Float32Array(160000);const r=await session.run({input_values:new ort.Tensor('float32',input,[1,1,160000])});const out=r.logits||r[session.outputNames[0]];assert.equal(out.dims[2],7);assert.ok(out.data.every(Number.isFinite));localTurns(out.data,out.dims[1],10);console.log('Pyannote real segmentation inference passed',out.dims)}finally{await session.release()}
 session=await load('ecapa');try{const wave=Float32Array.from({length:32000},(_,i)=>.2*Math.sin(i*.05)+.1*Math.sin(i*.13));const r=await session.run({waveform:new ort.Tensor('float32',wave,[1,wave.length])});const v=normalizeVector((r.embedding||r[session.outputNames[0]]).data);assert.equal(v.length,192);console.log('ECAPA real speaker embedding inference passed')}finally{await session.release()}
+
+async function sample(file,size,digest){
+ const r=await fetch('https://raw.githubusercontent.com/mallahyari/tiny-ava/188fd27c7df8a3672f06ccc172885916256b87e6/samples/v2/'+file,{signal:AbortSignal.timeout(30000)});
+ assert.equal(r.status,200);const b=Buffer.from(await r.arrayBuffer());assert.equal(b.length,size);assert.equal(createHash('sha1').update('blob '+size+'\0').update(b).digest('hex'),digest);
+ let rate,channels,bits,pcm;for(let i=12;i+8<=b.length;){const kind=b.toString('ascii',i,i+4),n=b.readUInt32LE(i+4),p=i+8;if(p+n>b.length)throw Error('Invalid fixture WAV');if(kind==='fmt '){assert.equal(b.readUInt16LE(p),1);channels=b.readUInt16LE(p+2);rate=b.readUInt32LE(p+4);bits=b.readUInt16LE(p+14)}else if(kind==='data')pcm=b.subarray(p,p+n);i=p+n+(n%2)}
+ assert.equal(bits,16);assert.equal(channels,1);const wave=Float32Array.from({length:pcm.length/2},(_,i)=>pcm.readInt16LE(i*2)/32768);return monoResample([wave],rate);
+}
+const a=await sample('01_parisa_greeting.wav',223788,'68294d296174c764069098ec9e16bbd122c61fe3'),b=await sample('08_en_f2_demo.wav',267308,'4fd92658a87ec6ab0afa1e91ed34402aa59ccc49');
+const mixed=new Int16Array(a.length*2+b.length+16000);mixed.set(a,0);mixed.set(b,a.length+8000);mixed.set(a,a.length+b.length+16000);
+const seg=await load('pyannote'),embed=await load('ecapa');
+try{const turns=await diarize(ort,seg,embed,mixed,()=>{},.58,2);const labels=new Set(turns.map(t=>t.speaker));assert.equal(labels.size,2,'Expected two anonymous voices in a multi-window synthetic speech fixture');assert.ok(turns.some(t=>t.start>=8));assert.ok(turns.every(t=>t.start>=0&&t.end<=mixed.length/16000+.01&&t.end>t.start));console.log('Pyannote + ECAPA multi-window diarization passed',JSON.stringify(turns))}finally{await seg.release();await embed.release()}

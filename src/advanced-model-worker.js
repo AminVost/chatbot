@@ -9,7 +9,7 @@ async function loadManifest(cachedOnly){
  const c=await storage();let r;try{if(!cachedOnly){r=await fetch(ROOT+'manifest.json',{cache:'no-cache',credentials:'omit'});if(!r.ok)throw Error('Manifest unavailable');if(c)try{await c.put(ROOT+'manifest.json',r.clone())}catch{}}}catch{}
  if(!r?.ok)r=await c?.match(ROOT+'manifest.json');
  if(!r?.ok)throw Error('Model manifest unavailable; open the tool online first');
- const m=await r.json();for(const id of ['e5','tokenizer','lama','pyannote','ecapa']){const a=m[id];if(!a||!Number.isInteger(a.size)||a.size<1||a.size>130000000||!Array.isArray(a.parts)||a.parts.length>5||!a.parts.length||!/^\w{64}$/.test(a.sha)||a.parts.reduce((n,p)=>n+p.size,0)!==a.size||a.parts.some(p=>!new RegExp('^'+id+'-[a-f0-9]{12}-[0-9]+\\.bin$').test(p.file)||!Number.isInteger(p.size)||p.size<1||p.size>33554432||!/^[a-f0-9]{64}$/.test(p.sha)))throw Error('Invalid model manifest')}
+ const m=await r.json();for(const id of ['e5','tokenizer','lama','pyannote','ecapa']){const a=m[id];if(!a||!Number.isInteger(a.size)||a.size<1||a.size>130000000||!Array.isArray(a.parts)||a.parts.length>5||!a.parts.length||!/^[a-f0-9]{64}$/.test(a.sha)||a.parts.reduce((n,p)=>n+p.size,0)!==a.size||a.parts.some(p=>!new RegExp('^'+id+'-[a-f0-9]{12}-[0-9]+\\.bin$').test(p.file)||!Number.isInteger(p.size)||p.size<1||p.size>33554432||!/^[a-f0-9]{64}$/.test(p.sha)))throw Error('Invalid model manifest')}
  return manifest=m;
 }
 async function bytes(id,report,cachedOnly=false){
