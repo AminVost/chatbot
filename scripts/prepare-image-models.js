@@ -56,3 +56,15 @@ await Promise.all(avaSpecs.map(async([name,path,size,digest])=>{
  if(!valid(bytes)){bytes=await fetchFile('https://raw.githubusercontent.com/mallahyari/tiny-ava/'+avaRevision+'/demo/assets/'+path,size);if(!valid(bytes))throw Error('Invalid pinned Tiny-Ava asset '+name);await writeFile(target,bytes)}
  console.log('Tiny-Ava asset',name,size,'SHA256',sha(bytes));
 }));
+
+const voiceSpecs=[
+ ['gtcrn.onnx','https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/502ebfab64da7c4a9af78dcb9c6ceef1ebb01c73/stream/onnx_models/gtcrn_simple.onnx',535190,'015454eef64bd4328e6ff4946c231d4a4a632e93'],
+ ['silero-vad.onnx','https://raw.githubusercontent.com/snakers4/silero-vad/7e30209a3e901f9842f81b225f3e93d8199902b1/src/silero_vad/data/silero_vad.onnx',2327524,'80c5592ef1f4c9ede3e357bbd02eb863358a6a9d']
+];
+await Promise.all(voiceSpecs.map(async([name,url,size,digest])=>{
+ const target=join(dir,name),valid=b=>b?.length===size&&gitBlobHash(b)===digest;
+ let bytes;try{bytes=await readFile(target)}catch{}
+ if(!valid(bytes)){bytes=await fetchFile(url,size);if(!valid(bytes))throw Error('Invalid pinned voice model '+name);await writeFile(target,bytes)}
+ console.log('Voice model',name,size,'SHA256',sha(bytes));
+}));
+await import('./smoke-voice-models.mjs');

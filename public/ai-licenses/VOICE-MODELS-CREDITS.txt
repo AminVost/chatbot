@@ -1,0 +1,3 @@
+GTCRN — Rong Xiaobin, MIT, https://github.com/Xiaobin-Rong/gtcrn/tree/502ebfab64da7c4a9af78dcb9c6ceef1ebb01c73 ; see GTCRN-LICENSE.txt.
+Silero VAD v6.2.1 — Silero Team, MIT, https://github.com/snakers4/silero-vad/tree/7e30209a3e901f9842f81b225f3e93d8199902b1 ; see SILERO-VAD-LICENSE.txt.
+Persian Lombalo — lombalo, GPL-3.0, https://huggingface.co/lombalo/persian-lombalo ; server-side recognizer based on tinyasr and Shenava-Rizeh. Source and licensing: https://github.com/dkaraush/tinyasr ; https://github.com/yshalsager/tinyasr-python.
