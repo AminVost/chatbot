@@ -58,13 +58,15 @@ await Promise.all(avaSpecs.map(async([name,path,size,digest])=>{
 }));
 
 const voiceSpecs=[
- ['gtcrn.onnx','https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/502ebfab64da7c4a9af78dcb9c6ceef1ebb01c73/stream/onnx_models/gtcrn_simple.onnx',535190,'015454eef64bd4328e6ff4946c231d4a4a632e93'],
- ['silero-vad.onnx','https://raw.githubusercontent.com/snakers4/silero-vad/7e30209a3e901f9842f81b225f3e93d8199902b1/src/silero_vad/data/silero_vad.onnx',2327524,'80c5592ef1f4c9ede3e357bbd02eb863358a6a9d']
+ ['gtcrn.onnx','https://raw.githubusercontent.com/Xiaobin-Rong/gtcrn/502ebfab64da7c4a9af78dcb9c6ceef1ebb01c73/stream/onnx_models/gtcrn_simple.onnx',535190,'b4718df6228e7bdf1a8a435cf98f838636eb2fd331acabf86ba87c5192ebcb87'],
+ ['silero-vad.onnx','https://raw.githubusercontent.com/snakers4/silero-vad/7e30209a3e901f9842f81b225f3e93d8199902b1/src/silero_vad/data/silero_vad.onnx',2327524,'1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3']
 ];
 await Promise.all(voiceSpecs.map(async([name,url,size,digest])=>{
- const target=join(dir,name),valid=b=>b?.length===size&&gitBlobHash(b)===digest;
+ const target=join(dir,name),valid=b=>b?.length===size&&sha(b)===digest;
  let bytes;try{bytes=await readFile(target)}catch{}
  if(!valid(bytes)){bytes=await fetchFile(url,size);if(!valid(bytes))throw Error('Invalid pinned voice model '+name);await writeFile(target,bytes)}
  console.log('Voice model',name,size,'SHA256',sha(bytes));
 }));
 await import('./smoke-voice-models.mjs');
+
+if(process.env.VERCEL==='1'||process.env.VOST_SMOKE_LOMBALO==='1')await import('./run-lombalo-smoke.mjs');

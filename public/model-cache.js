@@ -2,8 +2,8 @@
 (function(scope){
  const CACHE='vost-model-assets-v1',LEGACY='vost-tiny-ava-188fd27c';
  const assets=Object.freeze({
-  'gtcrn.onnx':{size:535190,version:'git-015454eef64bd4328e6ff4946c231d4a4a632e93',git:true},
-  'silero-vad.onnx':{size:2327524,version:'git-80c5592ef1f4c9ede3e357bbd02eb863358a6a9d',git:true},
+  'gtcrn.onnx':{size:535190,version:'b4718df6228e7bdf1a8a435cf98f838636eb2fd331acabf86ba87c5192ebcb87'},
+  'silero-vad.onnx':{size:2327524,version:'1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3'},
   'u2netp.onnx':{size:4574861,version:'309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8'},
   'realesrgan.onnx':{size:4866420,version:'7b10e80021ec3e0ff35017ae5022791879d93a799b2e201e1010a37510202266'},
   'ssd-mobilenet.onnx':{size:9540809,version:'2b79e6a7fb1ec6a33f332b9b10d82d9de4b7b49dcd26b5946921bb356895c954'},
@@ -37,10 +37,8 @@
    const bytes=await response.clone().arrayBuffer();
    if(bytes.byteLength!==spec.size)return false;
    if(!subtle)return false;
-   let data=bytes,algorithm='SHA-256';
-   if(spec.git){const header=new TextEncoder().encode('blob '+bytes.byteLength+'\0');const full=new Uint8Array(header.length+bytes.byteLength);full.set(header);full.set(new Uint8Array(bytes),header.length);data=full;algorithm='SHA-1'}
-   const hash=Array.from(new Uint8Array(await subtle.digest(algorithm,data)),b=>b.toString(16).padStart(2,'0')).join('');
-   return (spec.git?'git-':'')+hash===spec.version;
+   const hash=Array.from(new Uint8Array(await subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   return hash===spec.version;
   }
   async function save(store,key,response){
    if(!store)return false;
