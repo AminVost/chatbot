@@ -1,4 +1,6 @@
-export const isIOSDesign = path => /^\/(ios|voice)\/?$/.test(path);
+export const isIOSDesign = path => path==='/' || /^\/(ios|voice)\/?$/.test(path);
+// Root is the canonical iOS view; explicit alternate paths retain their design after Google sign-in.
+export const designAuthQuery = path => isVoicePage(path)?'?ui=voice':/^\/gemini\/?$/.test(path)?'?ui=gemini':/^\/classic\/?$/.test(path)?'?ui=classic':/^\/ios\/?$/.test(path)?'?ui=ios':'';
 export const isVoicePage = path => /^\/voice\/?$/.test(path);
 export const waveform = '<svg aria-hidden="true" viewBox="0 0 24 24"><path stroke-width="2.25" d="M3 10v4m4.5-9v14M12 3v18m4.5-14v10M21 9v6"/></svg>';
 export const sphere = '<span class="voice-sphere" aria-hidden="true"><i></i><i></i></span>';

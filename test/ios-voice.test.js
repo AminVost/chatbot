@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {isIOSDesign,isVoicePage,iosLanding} from '../src/ios-ui.js';
+import {isIOSDesign,isVoicePage,designAuthQuery,iosLanding} from '../src/ios-ui.js';
 import {clock,appendSpeech} from '../src/voice-page.js';
 import {LiveDictation} from '../src/live-dictation.js';
 import {authPayload} from '../lib/security.js';
@@ -16,7 +16,9 @@ test('iOS and voice work on deep links with or without a trailing slash',()=>{
    assert(config.rewrites.some(r=>r.source===url&&r.destination==='/index.html'));
   }
  }
- for(const url of ['/','/api/voice','/voices','/ios/test'])assert(!isIOSDesign(url));
+ assert(isIOSDesign('/'));
+ assert(!isVoicePage('/'));
+ for(const url of ['/api/voice','/voices','/ios/test'])assert(!isIOSDesign(url));
 });
 test('voice and iOS accept exact same-origin Google callbacks only',()=>{
  const origin='https://ai.aminvost.ir';
@@ -70,4 +72,17 @@ test('cancel discards late network responses and closes the session once',async(
  await session.inflight;
  assert.deepEqual(events,[{canceled:true}]);
  assert(session.closed);
+});
+
+test('canonical root is iOS in browser and PWA without a redirect, and explicit designs keep their OAuth return',()=>{
+ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
+ const proxy=readFileSync(new URL('../api/auth-proxy.js',import.meta.url),'utf8');
+ const manifest=JSON.parse(readFileSync(new URL('../public/manifest.webmanifest',import.meta.url)));
+ assert.equal(manifest.start_url,'/');assert.equal(manifest.id,'/');
+ assert(!main.includes("localStorage.getItem('vost.design')"));
+ assert(main.includes("['/','iOS']"));
+ assert(main.includes("history.replaceState(null,'','/')"));
+ assert.equal(designAuthQuery('/'),'');
+ for(const path of ['/classic','/gemini','/ios','/voice'])for(const suffix of ['','/'])assert.equal(designAuthQuery(path+suffix),'?ui='+path.slice(1));
+ assert(proxy.includes("['classic','gemini','ios','voice'].includes(ui)"));
 });

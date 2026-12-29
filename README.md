@@ -58,7 +58,7 @@ The alternative route has its own PWA manifest/start URL for installation and a 
 Gemini layout refinement: leading model picker, compact one-row composer that expands for attachments and longer text, direct transcription shortcut (not Gemini Live), calmer gradient greeting with expandable examples, grouped tool navigation, profile/settings row and anchored desktop tool menu. No new backend, model or quota behavior; scoped to the alternate route.
 
 ### Default design
-The Gemini-inspired layout is now canonical at `/`. `/gemini` remains a compatible alias (including existing PWA installs). `/classic` is the optional previous design; the sidebar link switches both ways in-place and keeps the current account, chat, input draft and selected model. Busy generation/authentication prevents switching. OAuth returns to the fixed classic route only when requested. Both alternate URLs are noncanonical/noindex; new PWA installs start at `/`.
+The iOS-inspired layout is canonical at `/` and opens there directly, without redirecting or honoring old design preferences. `/ios` remains a compatibility route; `/gemini` and `/classic` retain the alternate layouts. Sidebar design choices switch in-place and preserve the current account, chat, draft and selected model. Busy generation/authentication prevents switching. Google OAuth returns to the requested fixed design route, or root for the canonical iOS view. New and existing root PWA launches start at `/`.
 
 ### Startup splash
 The critical HTML/CSS splash uses the existing VOST SVG logo and a tiny independent startup script. It appears before the main bundle, honors saved theme/language and reduced motion, and fades once the app mounts (bounded font wait). Authentication/model loading continues with the existing header loader. A 12-second stalled-load message and retry prevent a permanent animated blank screen. No new dependencies or remote assets.
@@ -79,7 +79,7 @@ The composer microphone and TinyASR audio tool provide a real-time microphone-le
 
 ### iOS presentation and voice workspace
 
-- `/ios` opens the mobile-first VOST presentation. The default browser route and `/gemini` keep Gemini, and `/classic` keeps Classic. Switch designs in the sidebar without reloading the current conversation. Installed root launches remember the last sidebar selection.
+- `/` and `/ios` open the mobile-first VOST presentation. `/gemini` keeps Gemini and `/classic` keeps Classic. Switch designs in the sidebar without reloading the current conversation. Installed root launches always open iOS at `/`.
 - The microphone appends TinyASR speech to a draft. The waveform opens `/voice` for recording, file transcription and editing. Add to chat puts text in the composer for review without sending. The voice editor retains text in memory until transfer, clearing, sign-out or reload.
 - Recording requires microphone permission and authentication. The server processes Persian and English, including auto-detection. Short phrase previews are provisional. A final request processes the complete recording. A live session lasts up to 90 seconds. Audio uploads are limited to 3 MB and 120 seconds.
 

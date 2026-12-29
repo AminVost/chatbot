@@ -9,7 +9,7 @@ import './image-lab.css';
 import './ava-studio.css';
 import {mountAvaStudio} from './ava-studio.js';
 import {mountImageLab} from './image-lab.js';
-import {isIOSDesign,isVoicePage,iosLanding,mountIOS,waveform} from './ios-ui.js';
+import {isIOSDesign,isVoicePage,designAuthQuery,iosLanding,mountIOS,waveform} from './ios-ui.js';
 import {openVoicePage, appendSpeech, clock} from './voice-page.js';
 import {LiveDictation} from './live-dictation.js';
 import {TINYASR_ID,LOMBALO_ID,isLocalASR} from '../lib/models.js';
@@ -21,10 +21,8 @@ import {mountSpeakerLab} from './speaker-lab.js';
 import './advanced-lab.css';
 import './audio-lab.css';
 import {isAlternateUI,bindAlternateUI,alternateLanding,alternateHeader,alternateTools,alternateSidebar} from './gemini-ui.js';
-// A saved preference affects only launches from the installed root PWA.
-if(location.pathname==='/' && !location.search && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)){
- try{const preferred=localStorage.getItem('vost.design');if(['/ios','/classic','/gemini'].includes(preferred))history.replaceState(history.state,'',preferred)}catch{}
-}
+// The canonical root always renders iOS, including installed PWA launches.
+// Legacy design preferences must not redirect the root to another view.
 let iosUI=isIOSDesign(location.pathname), alternateUI=iosUI||isAlternateUI(location.pathname);
 let voiceDraft='', exitVoice=null;
 function applyDesign(){const root=document.documentElement;if(iosUI)root.dataset.design='ios';else delete root.dataset.design;if(alternateUI)root.dataset.ui='gemini';else delete root.dataset.ui;
@@ -94,8 +92,8 @@ function draw(){destroySelects(document);cancelAnimationFrame(scrollFrame);cance
  if(alternateUI){const h=alternateHeader(settings.lang,mode,account);$('#menu').classList.remove('mobile');$('#menu').setAttribute('aria-expanded','false');$('#menu').onclick=()=>{if(matchMedia(MOBILE_QUERY).matches){const open=!$('#side').classList.contains('open');$('#side').classList.toggle('open',open);$('#overlay').classList.toggle('open',open);$('#menu').setAttribute('aria-expanded',String(open));$('.workspace').inert=open;if(open)$('#altClose')?.focus({preventScroll:true});else $('#menu').focus({preventScroll:true})}else{alternateCollapsed=!alternateCollapsed;$('.shell').classList.toggle('alt-collapsed',alternateCollapsed);$('#menu').setAttribute('aria-expanded',String(!alternateCollapsed))}};$('.shell').classList.toggle('alt-collapsed',alternateCollapsed);if(!matchMedia(MOBILE_QUERY).matches)$('#menu').setAttribute('aria-expanded',String(!alternateCollapsed));$('.top-title').textContent=h.title;$('.topgroup:first-child').append($('#modelbox'));$('.topgroup:last-child').prepend($('#connectTop'));$('.top-title').classList.toggle('alt-chat-title',mode==='chat');$('.top-title').classList.toggle('alt-model-title',['stt','tts','safety'].includes(mode));$('#newTop').classList.remove('mobile');$('#newTop').title=t('new');$('#newTop').innerHTML=icon('edit');$('#connectTop').title=t(connected?'account':'login');$('.brand').insertAdjacentHTML('beforeend',alternateSidebar(settings.lang));$('#altClose').onclick=closeSide;const foot=$('.foot');const tools=$('.nav');const compact=document.createElement('details');compact.className='alt-nav-tools';compact.open=['stt','tts','safety','imageLab','avaStudio','audioLab','memoryLab','eraseLab','speakerLab'].includes(mode);compact.innerHTML='<summary>'+icon('grid')+'<span>'+(settings.lang==='fa'?'ابزارها':'Tools')+'</span></summary>';for(const key of ['chat','stt','tts','safety','imageLab','avaStudio','audioLab','memoryLab','eraseLab','speakerLab']){const item=tools.querySelector('[data-mode="'+key+'"]');if(item)compact.append(item)}tools.insertBefore(compact,tools.querySelector('[data-mode="models"]'));const profile=document.createElement('div');profile.className='alt-profile';const profileButton=$('#connectSide');const initial=Array.from(String(account?.name||account?.email||'V').trim())[0]||'V';profileButton.innerHTML='<span class="alt-avatar" aria-hidden="true">'+esc(initial.toUpperCase())+'</span><span class="alt-profile-copy"><span class="account-label">'+(account?esc(account.name||account.email):t('login'))+'</span><small>'+esc(account?(account.admin?t('unlimited'):t('daily')):t('workspace'))+'</small></span>';profile.append(profileButton,$('#settings'));foot.append(profile);$('#settings').classList.add('alt-settings-icon');$('#settings').setAttribute('aria-label',t('settings'));$('#settings').title=t('settings');$('#settings').innerHTML=icon('settings');$('.foot').insertAdjacentHTML('beforeend','<button class="subtle alt-mobile-export" id="altExport" '+(mode!=='chat'?'hidden':'')+'>'+icon('download')+t('export')+'</button>');$('#altExport').onclick=()=>{exportChat();closeSide()};$('.composer-tools').insertAdjacentHTML('afterbegin',alternateTools(settings.lang,icon));const quota=$('#quota');quota.classList.add('alt-quota');quota.setAttribute('aria-live','polite');foot.insertBefore(quota,profile);$('#prompt').placeholder=settings.lang==='fa'?'از VOST AI بپرسید':'Ask VOST AI';$('#prompt').setAttribute('aria-label',$('#prompt').placeholder);$('#send').insertAdjacentHTML('beforebegin','<button type="button" class="iconbtn alt-voice" id="altVoice" title="'+t('stt')+'" aria-label="'+t('stt')+'">'+icon('mic')+'</button>');$('#altVoice').onclick=()=>startLiveVoice('chat');bindAlternateUI({root:$('#app'),icon,lang:settings.lang,onImage:()=>$('#attach').click(),onMode:setMode,onClose:closeSide,onBusy:()=>busy||!!recording||recordPending});}
  if(iosUI)mountIOS({lang:settings.lang,t,icon,openVoice:showVoice});
  const fa=settings.lang==='fa';
- const designs=[['/classic',fa?'کلاسیک':'Classic'],['/gemini','Gemini'],['/ios','iOS']];
- const activePath=iosUI?'/ios':alternateUI?'/gemini':'/classic';
+ const designs=[['/classic',fa?'کلاسیک':'Classic'],['/gemini','Gemini'],['/','iOS']];
+ const activePath=iosUI?'/':alternateUI?'/gemini':'/classic';
  $('.foot').insertAdjacentHTML('beforeend',`<nav class="design-choices" aria-label="${fa?'انتخاب طراحی':'Choose design'}">${designs.map(([path,label])=>`<a href="${path}" ${path===activePath?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`);
  document.querySelectorAll('.design-choices a').forEach(link=>link.onclick=e=>{
   if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
@@ -111,7 +109,6 @@ function switchDesign(target){
  if(busy||recording||recordPending||authBusy)return notify(t('processing'));
  rememberTool();draft=$('#prompt')?.value??draft;
  // Switch only presentation, keeping the live account, selected model, attachment and conversation.
- try{localStorage.setItem('vost.design',target)}catch{}
  history.replaceState(history.state,'',target);iosUI=isIOSDesign(target);alternateUI=iosUI||isAlternateUI(target);applyDesign();draw();closeSide();
 }
 function closeSide(){const wasOpen=$('#side').classList.contains('open');$('#side').classList.remove('open');$('#overlay').classList.remove('open');if(alternateUI){$('.workspace').inert=false}if(alternateUI&&matchMedia(MOBILE_QUERY).matches){$('#menu').setAttribute('aria-expanded','false');if(wasOpen&&document.activeElement?.closest('#side'))$('#menu').focus({preventScroll:true})}}
@@ -259,7 +256,7 @@ function showAuth(view='login'){authView=view;const d=$('#dialog'),signup=view==
  $('#closeDialog').onclick=()=>d.close();$('#authToggle')?.addEventListener('click',()=>showAuth(signup?'login':'signup'));$('#forgotLink')?.addEventListener('click',()=>showAuth('forgot'));$('#backLogin').onclick=()=>showAuth('login');
  const err=msg=>{const e=$('#connectError');if(e){e.hidden=false;e.textContent=msg}};
  const execute=async(fn)=>{if(authBusy)return;authBusy=true;updateConnectionUI();const submit=$('#saveSettings'),google=$('#google');if(submit)submit.disabled=true;if(google)google.disabled=true;try{await fn()}catch(e){err(e.message||t('failed'))}finally{authBusy=false;if(submit)submit.disabled=false;if(google)google.disabled=false;updateConnectionUI()}};
- $('#google')?.addEventListener('click',()=>execute(async()=>{const {error}=await authClient.signIn.social({provider:'google',callbackURL:location.origin+'/api/auth/return'+(isVoicePage(location.pathname)?'?ui=voice':iosUI?'?ui=ios':alternateUI?'':'?ui=classic')});if(error)throw Error(error.message||t('failed'));await restoreAccount()}));
+ $('#google')?.addEventListener('click',()=>execute(async()=>{const {error}=await authClient.signIn.social({provider:'google',callbackURL:location.origin+'/api/auth/return'+designAuthQuery(location.pathname)});if(error)throw Error(error.message||t('failed'));await restoreAccount()}));
  $('#resendOtp')?.addEventListener('click',()=>execute(async()=>{const {error}=await (view==='reset'?authClient.emailOtp.requestPasswordReset({email:verifyEmail}):authClient.emailOtp.sendVerificationOtp({email:verifyEmail,type:'email-verification'}));if(error)throw Error(error.message);notify(t('copied'))}));
  $('#authForm').onsubmit=e=>{e.preventDefault();execute(async()=>{const email=$('#authEmail').value.trim().toLowerCase(),password=$('#authPass')?.value;verifyEmail=email;
   if(signup){const {error}=await authClient.signUp.email({email,password,name:$('#authName').value.trim()});if(error)throw Error(error.message);showAuth('verify');return}
@@ -329,7 +326,7 @@ function showVoice(){
    exitVoice=null;
    if(isVoicePage(location.pathname)){
     if(history.state?.fromChat)history.back();
-    else history.replaceState(null,'','/ios');
+    else history.replaceState(null,'','/');
    }
    if(text){
     if(mode!=='chat')setMode('chat');
