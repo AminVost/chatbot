@@ -40,3 +40,5 @@ await vendor('@mediapipe/tasks-vision','0.10.21','vision',p=>/^vision_bundle\.(?
 await vendor('@mediapipe/tasks-audio','0.10.21','audio',p=>/^audio_bundle\.(?:mjs|js)$/.test(p)||/^wasm\/[^/]+\.(?:js|mjs|wasm)$/.test(p));
 await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
 await import('./smoke-light-models.mjs');
+
+if(process.env.VERCEL_ENV==='preview'||process.env.VOST_BROWSER_SMOKE==='1')await import('./smoke-light-browser.mjs');
