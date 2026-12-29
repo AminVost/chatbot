@@ -121,7 +121,10 @@ def infer(payload):
                         raise ValueError('Lombalo model lacks Persian')
                     _model_id = model_id
                 result = _model.transcribe(wav, language=language or ["fa", "en"])
-                return 200, {"text": result.text}
+                response = {"text": result.text}
+                if body.get('timestamps') is True:
+                    response['words'] = [{'text': w.text, 'start': w.start, 'end': w.end, 'join': w.join} for w in result.words[:3000]]
+                return 200, response
         except Exception as exc:
             print("TinyASR inference failed:", type(exc).__name__, flush=True)
             return 503, {"error": "Model unavailable"}

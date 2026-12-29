@@ -111,7 +111,7 @@ export default async function handler(req,res){
    await reserveRate('tinyasr','global',60,8);
    await reserve(user,b.op,b.model);
    const disconnected=new AbortController();res.once('close',()=>disconnected.abort());
-   const result=await transcribeTinyASR(p.form,b.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]),b.model);
+   const result=await transcribeTinyASR(p.form,b.language,req,AbortSignal.any([AbortSignal.timeout(105000),disconnected.signal]),b.model,b.timestamps===true);
    return res.status(200).json(result);
   }
   const isZai=Boolean(zaiInfo(b.model));const key=isNv?process.env.NVIDIA_API_KEY:isOr?process.env.OPENROUTER_API_KEY:isZai?process.env.ZAI_API_KEY:process.env.GROQ_API_KEY;if(!key)return res.status(503).json({error:'Provider unavailable'});

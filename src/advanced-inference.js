@@ -18,8 +18,9 @@ export function localTurns(logits,frames,seconds){
  for(let speaker=0;speaker<3;speaker++){let start=-1;for(let i=0;i<=frames;i++){let on=false;if(i<frames){let best=0;for(let k=1;k<7;k++)if(logits[i*7+k]>logits[i*7+best])best=k;on=classes[best].includes(speaker)}if(on&&start<0)start=i;if(!on&&start>=0){const a=start*step,b=i*step;if(b-a>=.15){const prev=spans.at(-1);if(prev&&prev.slot===speaker&&a-prev.end<=.12)prev.end=b;else spans.push({slot:speaker,start:a,end:b})}start=-1}}}
  return spans.sort((a,b)=>a.start-b.start);
 }
-export function assignSpeaker(vector,clusters,threshold=.58,max=12){
- let best=-1,score=-Infinity;for(let i=0;i<clusters.length;i++){const s=similarity(vector,clusters[i].vector);if(s>score){best=i;score=s}}
+export function assignSpeaker(vector,clusters,threshold=.58,max=12,excluded=new Set()){
+ let best=-1,score=-Infinity;for(let i=0;i<clusters.length;i++){if(excluded.has(i))continue;const s=similarity(vector,clusters[i].vector);if(s>score){best=i;score=s}}
+ if(best<0&&clusters.length>=max){for(let i=0;i<clusters.length;i++){const s=similarity(vector,clusters[i].vector);if(s>score){best=i;score=s}}}
  if(best<0||(score<threshold&&clusters.length<max)){clusters.push({vector:Float32Array.from(vector),count:1});return clusters.length-1}
  const c=clusters[best];c.vector=normalizeVector(Float32Array.from(c.vector,(v,i)=>v*c.count+vector[i]));c.count++;return best
 }
@@ -30,10 +31,10 @@ export async function diarize(ort,seg,emb,pcm,progress=()=>{},threshold=.58,maxS
  for(let w=0;w<windows;w++){const offset=w*hop,actual=Math.min(windowSize,pcm.length-offset),wave=new Float32Array(windowSize);for(let i=0;i<actual;i++)wave[i]=pcm[offset+i]/32768;
   const r=await seg.run({input_values:new ort.Tensor('float32',wave,[1,1,windowSize])}),out=r.logits||r[seg.outputNames[0]];const slots=localTurns(out.data,out.dims[1],10);
   // Assign stable recording-local labels by embeddings of non-overlapping speech for each local slot.
-  for(let slot=0;slot<3;slot++){const matches=slots.filter(x=>x.slot===slot&&x.start<actual/16000).map(x=>({...x,end:Math.min(x.end,actual/16000)}));if(!matches.length)continue;const others=slots.filter(x=>x.slot!==slot);let chunks=[];for(const m of matches){let pieces=[[m.start,m.end]];for(const o of others)pieces=pieces.flatMap(([a,b])=>o.end<=a||o.start>=b?[[a,b]]:[[a,Math.min(b,o.start)],[Math.max(a,o.end),b]].filter(([x,y])=>y-x>.08));chunks.push(...pieces)}
+  const assigned=new Set();for(let slot=0;slot<3;slot++){const matches=slots.filter(x=>x.slot===slot&&x.start<actual/16000).map(x=>({...x,end:Math.min(x.end,actual/16000)}));if(!matches.length)continue;const others=slots.filter(x=>x.slot!==slot);let chunks=[];for(const m of matches){let pieces=[[m.start,m.end]];for(const o of others)pieces=pieces.flatMap(([a,b])=>o.end<=a||o.start>=b?[[a,b]]:[[a,Math.min(b,o.start)],[Math.max(a,o.end),b]].filter(([x,y])=>y-x>.08));chunks.push(...pieces)}
    if(chunks.reduce((n,[a,b])=>n+b-a,0)<.35)chunks=matches.map(x=>[x.start,x.end]);const samples=[];for(const [a,b] of chunks){for(let i=Math.floor(a*16000);i<Math.min(actual,Math.floor(b*16000))&&samples.length<80000;i++)samples.push(wave[i])}
    if(samples.length<1600)continue;const input=new Float32Array(Math.max(16000,samples.length));for(let i=0;i<input.length;i++)input[i]=samples[i%samples.length];
-   const e=await emb.run({waveform:new ort.Tensor('float32',input,[1,input.length])}),vec=normalizeVector((e.embedding||e[emb.outputNames[0]]).data),speaker=assignSpeaker(vec,clusters,threshold,maxSpeakers)+1;
+   const e=await emb.run({waveform:new ort.Tensor('float32',input,[1,input.length])}),vec=normalizeVector((e.embedding||e[emb.outputNames[0]]).data),speaker=assignSpeaker(vec,clusters,threshold,maxSpeakers,assigned)+1;assigned.add(speaker-1);
    // Overlap windows; retain each window's central responsibility zone, not duplicated frames.
    const low=w===0?0:1,high=w===windows-1?actual/16000:9;
    for(const m of matches){const a=Math.max(m.start,low),b=Math.min(m.end,high);if(b-a>=.12)turns.push({speaker,start:offset/16000+a,end:offset/16000+b})}
