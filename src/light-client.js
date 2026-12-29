@@ -8,4 +8,4 @@ export class LightClient extends AdvancedClient{
  }
 }
 export async function lightAsset(name){await import(/* @vite-ignore */ new URL('/light-cache.js',location.origin).href);const r=await globalThis.VostLightCache.get('/ai-assets/light-v1/'+name);return new Uint8Array(await r.response.arrayBuffer())}
-export async function mediaTasks(kind){const root=new URL('/ai-assets/light-v1/'+kind+'/',location.origin).href;const bundle=await import(/* @vite-ignore */ root+kind+'_bundle.mjs');const resolver=kind==='vision'?bundle.FilesetResolver.forVisionTasks:bundle.FilesetResolver.forAudioTasks;const fileset=await resolver(root+'wasm');return {bundle,fileset}}
+export async function mediaTasks(kind){const root=new URL('/ai-assets/light-v1/'+kind+'/',location.origin).href;const bundle=await import(/* @vite-ignore */ root+kind+'_bundle.mjs');const fileset=await (kind==='vision'?bundle.FilesetResolver.forVisionTasks(root+'wasm'):bundle.FilesetResolver.forAudioTasks(root+'wasm'));return {bundle,fileset}}
