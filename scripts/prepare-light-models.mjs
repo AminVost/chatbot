@@ -36,7 +36,7 @@ async function vendor(pkg,version,folder,select){
 }
 await vendor('@tensorflow/tfjs','4.22.0','tf',p=>p==='dist/tf.min.js');
 await vendor('@tensorflow/tfjs-backend-wasm','4.22.0','tf-wasm',p=>/^dist\/(tf-backend-wasm\.min\.js|tfjs-backend-wasm(?:-simd|-threaded-simd)?\.wasm)$/.test(p));
-await vendor('@mediapipe/tasks-vision','0.10.29','vision',p=>/^vision_bundle\.(?:mjs|js)$/.test(p)||/^wasm\/[^/]+\.(?:js|mjs|wasm)$/.test(p));
-await vendor('@mediapipe/tasks-audio','0.10.29','audio',p=>/^audio_bundle\.(?:mjs|js)$/.test(p)||/^wasm\/[^/]+\.(?:js|mjs|wasm)$/.test(p));
+await vendor('@mediapipe/tasks-vision','0.10.21','vision',p=>/^vision_bundle\.(?:mjs|js)$/.test(p)||/^wasm\/[^/]+\.(?:js|mjs|wasm)$/.test(p));
+await vendor('@mediapipe/tasks-audio','0.10.21','audio',p=>/^audio_bundle\.(?:mjs|js)$/.test(p)||/^wasm\/[^/]+\.(?:js|mjs|wasm)$/.test(p));
 await writeFile(join(dir,'manifest.json'),JSON.stringify(manifest));
 await import('./smoke-light-models.mjs');
