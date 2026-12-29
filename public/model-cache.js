@@ -58,7 +58,7 @@
    const task=(async()=>{
     // Use the ordinary URL to reuse any previous HTTP cache entry. If a pinned model
     // changed or the cache is corrupt, the versioned URL bypasses the stale entry.
-    let response=await fetcher(item.url,{cache:'force-cache',credentials:'omit'});
+    let response=await fetcher(item.spec.type?item.key:item.url,{cache:'force-cache',credentials:'omit'});
     if(!await verify(response,item.spec)){
      response=await fetcher(item.key,{cache:'reload',credentials:'omit'});
      if(!await verify(response,item.spec))throw Error('Invalid model asset: '+item.name);
@@ -78,5 +78,5 @@
   return {get,ready,handles,locate};
  }
  scope.VostModelCache={create,assets,runtime,ava,CACHE};
- if(scope.location?.origin)scope.VostModelCache.client=create({origin:scope.location.origin,storage:scope.caches,fetcher:(...args)=>scope.fetch(...args),subtle:scope.crypto?.subtle});
+ if(scope.location?.origin){let storage,subtle;try{storage=scope.caches;subtle=scope.crypto?.subtle}catch{}scope.VostModelCache.client=create({origin:scope.location.origin,storage,fetcher:(...args)=>scope.fetch(...args),subtle})}
 })(globalThis);

@@ -7,13 +7,6 @@ import * as ort from '/ai-assets/ort.wasm.min.mjs';
 import '/model-cache.js';
 const modelCache=globalThis.VostModelCache.client;
 
-const CACHE_NAME = "vost-tiny-ava-188fd27c";
-const CACHE_URLS = [
-  "/ai-assets/ava-g2p-encoder.onnx",
-  "/ai-assets/ava-g2p-decoder.onnx",
-  "/ai-assets/ava-lexicon.tsv",
-  "/ai-assets/tiny-ava-v2.onnx",
-];
 const SAMPLE_RATE = 24000;
 const PEAK = 0.99;
 
